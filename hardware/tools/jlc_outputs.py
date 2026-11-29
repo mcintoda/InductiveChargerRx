@@ -41,6 +41,24 @@ OUT = _args[0] if _args else os.path.join(HW, "fab")
 OX, OY = 100.0, 50.0
 NOT_PLACED = ("E", "TP", "J1", "L1", "BZ", "#")
 ROT_FIX = {}          # e.g. {"SOT-23": 180} after checking the JLC preview
+# per part, from the JLC placement preview (2026-11-29): +90 = turn 90 deg CCW as seen in JLC's bottom view
+ROT_FIX_REF = {"U2": 90, "U4": 90, "U5": 90}
+# JLC places each part by the centre of its pad field. Where KiCad's footprint origin is elsewhere (J2 USB-C:
+# origin 1.5 mm in front of the pads; U1 ESP32-S3-MINI-1: body centre, 2.55 mm from the pads because of the
+# antenna end) the model landed off the pads in the JLC preview (2026-11-29), so the CPL gives pad-field centres.
+
+
+def pad_centre_offsets(pcb):
+    """{ref: (dx, dy)} board mm from the footprint origin to the centre of its pads' bounding box"""
+    out = {}
+    for fp in pcbnew.LoadBoard(pcb).GetFootprints():
+        ps = [(p.GetPosition().x / 1e6, p.GetPosition().y / 1e6) for p in fp.Pads()]
+        if not ps:
+            continue
+        o = fp.GetPosition()
+        out[fp.GetReference()] = ((min(x for x, _ in ps) + max(x for x, _ in ps)) / 2 - o.x / 1e6,
+                                  (min(y for _, y in ps) + max(y for _, y in ps)) / 2 - o.y / 1e6)
+    return out
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 
 
@@ -85,12 +103,14 @@ def main():
     pos_file = os.path.join(OUT, "pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", pos_file, PCB], check=True, capture_output=True)
+    offs = pad_centre_offsets(PCB)
     with open(pos_file) as f:
         for r in csv.DictReader(f):
             if r["Ref"].startswith(NOT_PLACED) or r["Ref"] in DNP:
                 continue
-            rot = (float(r["Rot"]) + ROT_FIX.get(r["Package"], 0)) % 360
-            cpl.append([r["Ref"], f'{float(r["PosX"]):.3f}mm', f'{float(r["PosY"]):.3f}mm',
+            rot = (float(r["Rot"]) + ROT_FIX.get(r["Package"], 0) + ROT_FIX_REF.get(r["Ref"], 0)) % 360
+            dx, dy = offs.get(r["Ref"], (0.0, 0.0))     # pos file: x = board x, y = -board y
+            cpl.append([r["Ref"], f'{float(r["PosX"]) + dx:.3f}mm', f'{float(r["PosY"]) - dy:.3f}mm',
                         "Bottom" if r["Side"] == "bottom" else "Top", f"{rot:.1f}"])
     os.remove(pos_file)
     with open(os.path.join(OUT, "cpl_jlc.csv"), "w", newline="") as f:
