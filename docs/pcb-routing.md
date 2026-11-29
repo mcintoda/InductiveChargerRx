@@ -98,6 +98,8 @@ How it got there:
      board with `tools/sync_pcb.py` (no re-generation, so the routing above is kept), then routed by fixroute
      plus a few locked hand tracks: the LED corner (AW2013 channels LED0/1/2 = green/blue/red to fit the
      pads), a GND via inside U7's 2 x 2 mm footprint for its ground pads, and two SDA bridges.
+   - **LED driver removed (2026-11-29).** U9 (AW2013) and C31 came out with `sync_pcb.py`; R33-R35 sit in U9's
+     place and fixroute connected them to D1 and to module pins 19 / 22 / 27 (GPIO15 / 18 / 47).
 
 All 207 vias are JLC-standard 0.6 / 0.3 mm (the board rules enforce a 0.3 mm minimum drill). The minimum
 track is 0.15 mm; the default is 0.2 mm.

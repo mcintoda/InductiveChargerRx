@@ -107,7 +107,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Boot log: `LIS2DW12 fitted` | WHO_AM_I = 0x44 at 0x19 | Check U7 orientation (pin 1 top-left, ST shows a bottom view) and that SA0/CS read high |
 | Tap the case while it sleeps | Wakes, one battery-colour flash, back to sleep within ~1 s | INT1 must idle HIGH (CTRL3 H_LACTIVE); scope GPIO21 |
 | Deep-sleep current with the accelerometer armed | ≤ 2 µA above the rev B figure | LIS2DW12 must be in low-power mode 1 at 12.5 Hz; SA0 and CS tied high (no pull-up current) |
-| LED colours (README table) | All three colours light at 5 mA. Rail stays ≥ 3.0 V with two colours on | AW2013 at 0x45; LED anode is SENSE_3V3 (GPIO12), so no LED while the rail is off |
+| LED colours (README table) | All three colours light (LEDC PWM on GPIO15 / 18 / 47 through R33-R35, 196 R). Rail stays ≥ 3.0 V with all three on; tune `GAIN[]` in status.c for colour balance | LED anode is SENSE_3V3 (GPIO12), so no LED while the rail is off |
 | FDC1004 noise with the LED breathing | Same σ as with the LED off (the LED pauses during each conversion) | Keep `status_quiet()` around `fdc_read_all()` |
 | Piezo bonded in the plug, enclosure closed | Clearly audible from the next room with the door open. Sweep 2–7 kHz, set `BUZ_HZ` to the loudest | Try a thinner bond line (cyanoacrylate, not silicone) or a disc closer to the plug's centre |
 | Double-tap during an alarm | Two green flashes + chirp, no more repeats | Lower the tap threshold (TAP_THS 0x09 = 0.56 g) if taps through the bracket are missed |

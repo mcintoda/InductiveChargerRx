@@ -10,7 +10,7 @@
 static void start(int hz)
 {
     ledc_timer_config_t t = {.speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = LEDC_TIMER_8_BIT,
-                             .timer_num = LEDC_TIMER_1, .freq_hz = hz, .clk_cfg = LEDC_AUTO_CLK};
+                             .timer_num = LEDC_TIMER_1, .freq_hz = hz, .clk_cfg = LEDC_USE_RC_FAST_CLK};   // = the LED's clock (one source on the S3)
     ledc_timer_config(&t);
     ledc_channel_config_t a = {.gpio_num = PIN_BUZ_A, .speed_mode = LEDC_LOW_SPEED_MODE, .channel = LEDC_CHANNEL_0,
                                .timer_sel = LEDC_TIMER_1, .duty = 128, .hpoint = 0};

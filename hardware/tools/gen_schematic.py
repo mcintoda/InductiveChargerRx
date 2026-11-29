@@ -343,7 +343,7 @@ U1 = {"1": "GND", "2": "GND", "3": "+3V3", "45": "EN", "4": "IO0",
       "5": "TOUCH1", "6": "TOUCH2", "7": "TOUCH3", "8": "TOUCH4", "9": "TOUCH5", "10": "TOUCH6",
       "18": "SHIELD_DRV", "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3",
       "17": "QI_DET_N", "11": "TOUCH7", "36": "CHG_N", "25": "ACC_INT", "23": "USB_DN", "24": "USB_DP",
-      "20": "BUZ_A", "21": "BUZ_B"}
+      "20": "BUZ_A", "21": "BUZ_B", "19": "LED_R_IO", "22": "LED_G_IO", "27": "LED_B_IO"}
 U1.update({str(n): "GND" for n in range(42, 66) if n not in (44, 45)})
 P("U1", "MCU_Espressif:ESP32-S3-MINI-1", "ESP32-S3-MINI-1-N8", "BathMonitor:ESP32-S3-MINI-1", MX, MY, 0, U1,
   text=((5.08, -32.0, "left"), (-5.08, 34.0, "right")), MPN="ESP32-S3-MINI-1-N8",
@@ -395,7 +395,8 @@ W(pin("U1", "24"), (365.76, pin("U1", "24")[1])); TP("TP5", "USB_DP", 365.76, pi
 for num in ("23", "24"):                                  # net names on the wire, clear of the TP references
     x, y = pin("U1", num); LBL({"23": "USB_DN", "24": "USB_DP"}[num], x + 2 * G, y, 0)
 # accelerometer interrupt (RTC GPIO21, deep-sleep wake) and the two piezo drive pins -> block J
-for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B")]:
+for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B"), ("19", "LED_R_IO"), ("22", "LED_G_IO"),
+                 ("27", "LED_B_IO")]:
     x, y = pin("U1", num)
     side = 1 if x > MX else -1
     W((x, y), (x + side * G, y)); LBL(net, x + side * G, y, 0 if side > 0 else 180)
@@ -460,11 +461,9 @@ TEXTS += [
 
 # ===========================================================================
 # J. Motion, piezo sounder and the I2C RGB status LED.
-#    LIS2DW12 stays powered from +3V3 (~1 uA) so motion can wake the ESP32; the AW2013 lives on the
-#    switched SENSE_3V3 rail with the other I2C parts, and so does the LED anode: the AW2013 sinks and the LED
-#    switch off together (an always-on anode would back-feed the unpowered AW2013 through its pin ESD diodes).
-#    The rail is a GPIO, so the firmware limits the LED to 5 mA per colour and holds it steady while the FDC1004
-#    converts.
+#    LIS2DW12 stays powered from +3V3 (~1 uA) so motion can wake the ESP32. The RGB LED's anode is on the
+#    switched SENSE_3V3 rail (off in sleep, no leakage path); three ESP32 GPIOs sink the cathodes through series
+#    resistors (LEDC PWM). The rail is a GPIO, so the firmware keeps the LED dark while the FDC1004 converts.
 # ===========================================================================
 _block("J")
 def stub(ref, num, net, n=1):
@@ -494,20 +493,14 @@ NC("U7", "11", "5")
 for ref, val, x in [("C28", C100N, 22.86), ("C29", C1U, 30.48)]:
     C(ref, val, x, KY - 20.32, 0, "+3V3", "GND"); stub(ref, "1", "+3V3"); stub(ref, "2", "GND")
 
-P("U9", "BathMonitor:AW2013", "AW2013DNR", "BathMonitor:DFN-10-1EP_2x2mm_P0.4mm_AW2013", 124.46, KY, 0,
-  {"5": "SENSE_3V3", "9": "SDA", "10": "SCL", "4": None, "1": "LED_G", "2": "LED_B", "3": "LED_R",
-   "6": None, "7": None, "8": None, "11": "GND"}, text=((-7.0, -13.0, "right"), (7.0, -13.0, "left")),
-  MPN="AW2013DNR", Note="I2C 0x45, 3 x 15 mA constant-current sinks with a breathing engine")
-# channel order follows the board layout (LED0 = green, LED1 = blue, LED2 = red); status.c maps the colours
-for num, net in [("5", "SENSE_3V3"), ("9", "SDA"), ("10", "SCL"), ("1", "LED_G"), ("2", "LED_B"), ("3", "LED_R"),
-                 ("11", "GND")]:
-    stub("U9", num, net)
-NC("U9", "4", "6", "7", "8")
-C("C31", C1U, 137.16, KY - 15.24, 0, "SENSE_3V3", "GND"); stub("C31", "1", "SENSE_3V3"); stub("C31", "2", "GND")
+# 2026-11-29: the AW2013 driver is gone; the ESP32-S3's LEDC PWM sinks the three cathodes directly through
+# R33-R35 (GPIO15 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the colour)
+for ref, net, y in (("R33", "LED_R", -7.62), ("R34", "LED_G", 0), ("R35", "LED_B", 7.62)):
+    R(ref, R196, 142.24, KY + y, 90, net, net + "_IO"); stub(ref, "1", net); stub(ref, "2", net + "_IO")
 
 P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 160.02, KY, 0,
   {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
-  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail (firmware: <= 5 mA per colour)")
+  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO15/18/47 via R33-R35")
 for num, net in [("1", "SENSE_3V3"), ("2", "LED_R"), ("3", "LED_G"), ("4", "LED_B")]:
     stub("D1", num, net)
 

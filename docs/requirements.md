@@ -154,7 +154,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 ### 3.4 User interface (HW-UI)
 | ID | Requirement | Parent | Verify | Status |
 |---|---|---|---|---|
-| HW-UI-01 | RGB LED via an I²C driver (AW2013), visible through the translucent case in a lit bathroom. | SYS-US-06 | D | Bench |
+| HW-UI-01 | RGB LED driven by the ESP32-S3's LEDC PWM (no driver IC), visible through the translucent case in a lit bathroom. | SYS-US-06 | D | Bench |
 | HW-UI-02 | Piezo sounder bonded inside the back cover, ≥ 70 dB(A) at 1 m (target; tune frequency on the bench). | SYS-AL-03 | T | Bench |
 | HW-UI-03 | Accelerometer (LIS2DW12) for double-tap, motion wake and tilt, ≤ 1 µA in its wake mode. | SYS-AL-04, SYS-FN-08 | T | Bench |
 

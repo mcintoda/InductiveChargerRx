@@ -25,7 +25,7 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; U1 (ESP32)
 turned 180° so its antenna sits at the board's top edge, on its pad centre. The break-off USB-C tab was removed the same day
 (board cost): there is no J2 or U6 any more. **Check in the placement preview before paying** (KiCad and JLC sometimes differ by 90/180°): pin 1 / the dot of
-U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, U7 LIS2DW12, U9 AW2013,
+U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, U7 LIS2DW12,
 D1 RGB LED, Q1 and U4. Fix any wrong one with
 `ROT_FIX` in `tools/jlc_outputs.py` and regenerate, or rotate it in JLC's editor.
 Not assembled (hand fitted): battery, Qi coil (L1), piezo (BZ1), electrodes are copper only.

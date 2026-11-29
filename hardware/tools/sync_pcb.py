@@ -27,7 +27,8 @@ RENAME = {"LED_DRV": "ACC_INT"}           # GPIO21 keeps its escape route under 
 NEW_PLACE = {
     "D1": (35.485, 20.535, 0),            # RGB LED where the green LED was
     "C31": (32.675, 20.275, 0),           # where the LED resistor R10 was
-    "U9": (35.5, 23.3, 180),              # LED outputs face the LED
+    # 2026-11-29: U9 (AW2013) and C31 removed; the ESP drives the LED through R33-R35 in U9's place
+    "R33": (36.4, 23.3, 270), "R34": (35.4, 23.3, 270), "R35": (34.4, 23.3, 270),
     "U7": (28.0, 26.9, 0), "C28": (30.0, 26.9, 90), "C29": (28.0, 28.85, 0),
     "BZ1": (25.3, 27.9, 270), "R31": (25.0, 24.6, 90), "R32": (26.2, 24.6, 90),
 }
