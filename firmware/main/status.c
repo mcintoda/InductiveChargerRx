@@ -10,7 +10,7 @@
 #include "freertos/task.h"
 #include "sensor_bus.h"
 
-// RGB status LED driven straight from the ESP32-S3 (no AW2013 since 2026-11-29): LEDC PWM on GPIO15 / 18 / 47
+// RGB status LED driven straight from the ESP32-S3 (no AW2013 since 2026-11-29): LEDC PWM on GPIO26 / 18 / 47
 // sinks the common-anode LED's cathodes through R33-R35 (196 R). The anode is on the switched sensor rail, so
 // the rail is held while anything shows. LEDC runs on RC_FAST, which keeps the PWM going in automatic light
 // sleep; a small task steps the breathing ramps (it only wakes the CPU while a ramp is running).

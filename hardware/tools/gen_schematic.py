@@ -343,7 +343,7 @@ U1 = {"1": "GND", "2": "GND", "3": "+3V3", "45": "EN", "4": "IO0",
       "5": "TOUCH1", "6": "TOUCH2", "7": "TOUCH3", "8": "TOUCH4", "9": "TOUCH5", "10": "TOUCH6",
       "18": "SHIELD_DRV", "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3",
       "17": "QI_DET_N", "11": "TOUCH7", "36": "CHG_N", "25": "ACC_INT", "23": "USB_DN", "24": "USB_DP",
-      "20": "BUZ_A", "21": "BUZ_B", "19": "LED_R_IO", "22": "LED_G_IO", "27": "LED_B_IO"}
+      "20": "BUZ_A", "21": "BUZ_B", "26": "LED_R_IO", "22": "LED_G_IO", "27": "LED_B_IO"}
 U1.update({str(n): "GND" for n in range(42, 66) if n not in (44, 45)})
 P("U1", "MCU_Espressif:ESP32-S3-MINI-1", "ESP32-S3-MINI-1-N8", "BathMonitor:ESP32-S3-MINI-1", MX, MY, 0, U1,
   text=((5.08, -32.0, "left"), (-5.08, 34.0, "right")), MPN="ESP32-S3-MINI-1-N8",
@@ -395,7 +395,7 @@ W(pin("U1", "24"), (365.76, pin("U1", "24")[1])); TP("TP5", "USB_DP", 365.76, pi
 for num in ("23", "24"):                                  # net names on the wire, clear of the TP references
     x, y = pin("U1", num); LBL({"23": "USB_DN", "24": "USB_DP"}[num], x + 2 * G, y, 0)
 # accelerometer interrupt (RTC GPIO21, deep-sleep wake) and the two piezo drive pins -> block J
-for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B"), ("19", "LED_R_IO"), ("22", "LED_G_IO"),
+for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B"), ("26", "LED_R_IO"), ("22", "LED_G_IO"),
                  ("27", "LED_B_IO")]:
     x, y = pin("U1", num)
     side = 1 if x > MX else -1
@@ -494,13 +494,13 @@ for ref, val, x in [("C28", C100N, 22.86), ("C29", C1U, 30.48)]:
     C(ref, val, x, KY - 20.32, 0, "+3V3", "GND"); stub(ref, "1", "+3V3"); stub(ref, "2", "GND")
 
 # 2026-11-29: the AW2013 driver is gone; the ESP32-S3's LEDC PWM sinks the three cathodes directly through
-# R33-R35 (GPIO15 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the colour)
+# R33-R35 (GPIO26 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the colour)
 for ref, net, y in (("R33", "LED_R", -7.62), ("R34", "LED_G", 0), ("R35", "LED_B", 7.62)):
     R(ref, R196, 142.24, KY + y, 90, net, net + "_IO"); stub(ref, "1", net); stub(ref, "2", net + "_IO")
 
 P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 160.02, KY, 0,
   {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
-  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO15/18/47 via R33-R35")
+  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35")
 for num, net in [("1", "SENSE_3V3"), ("2", "LED_R"), ("3", "LED_G"), ("4", "LED_B")]:
     stub("D1", num, net)
 

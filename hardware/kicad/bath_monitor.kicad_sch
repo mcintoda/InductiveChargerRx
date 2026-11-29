@@ -13320,7 +13320,7 @@
         hide
       )
     )
-    (property "Note" "Common-anode RGB status LED on the switched rail; cathodes on GPIO15/18/47 via R33-R35"
+    (property "Note" "Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35"
       (at 260.35 336.55 0)
       (effects
         (font
@@ -15303,14 +15303,14 @@
   )
   (wire
     (pts
-      (xy 382.27 171.45)
-      (xy 379.73 171.45)
+      (xy 412.75 143.51)
+      (xy 415.29 143.51)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "87890a6c-e243-585c-90e9-1e9860a64356")
+    (uuid "f6034721-5b25-5131-a41f-9a8b98556cd2")
   )
   (wire
     (pts
@@ -16436,15 +16436,15 @@
     (uuid "be7dc448-e463-526d-b114-1c799a267a93")
   )
   (label "LED_R_IO"
-    (at 379.73 171.45 180)
+    (at 415.29 143.51 0)
     (fields_autoplaced)
     (effects
       (font
         (size 1.27 1.27)
       )
-      (justify right bottom)
+      (justify left bottom)
     )
-    (uuid "cc3768cb-9cd9-5786-b5bb-a844da946e61")
+    (uuid "de65f30a-e6f1-5922-b42f-6ba23dd1d3ad")
   )
   (label "LED_G_IO"
     (at 379.73 179.07 180)
@@ -16837,8 +16837,8 @@
     (uuid "a4e6ce2a-3c91-50ec-88e3-f10b790d8f75")
   )
   (no_connect
-    (at 412.75 143.51)
-    (uuid "afc29189-e040-55c0-a0a7-d5f7a91396f3")
+    (at 382.27 171.45)
+    (uuid "6583eb2b-654f-50e4-a7e4-978c1a99d4a4")
   )
   (no_connect
     (at 412.75 146.05)

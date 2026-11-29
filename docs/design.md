@@ -275,7 +275,7 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 | Qi present (`QI_DET_N`) | 13 | Active-low from BSS138, RTC GPIO, ext0 wake |
 | CHG status | 40 | Open-drain from BQ51050B, pulled up internally (moved from GPIO15 to the right side of the module for a cleaner schematic) |
 | Accelerometer interrupt (`ACC_INT`) | 21 | LIS2DW12 INT1, active low, ext1 wake (rev C) |
-| RGB LED cathodes (`LED_R_IO` / `LED_G_IO` / `LED_B_IO`) | 15 / 18 / 47 | LEDC PWM (RC_FAST clock, keeps running in light sleep) through R33-R35, 196 Ω |
+| RGB LED cathodes (`LED_R_IO` / `LED_G_IO` / `LED_B_IO`) | 26 / 18 / 47 | LEDC PWM (RC_FAST clock, keeps running in light sleep) through R33-R35, 196 Ω |
 | Piezo drive (`BUZ_A` / `BUZ_B`) | 16 / 17 | Antiphase LEDC through 1k each (rev C) |
 | USB D− / D+ | 19 / 20 | Test pads only |
 | EN / BOOT | EN / 0 | Test pads + RC on EN |
@@ -341,4 +341,4 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 | 2026-11-22 | Flash tab breaks clean enough to skip filing: mouse bites centred on the board edge on all three bridges (two new ones flank the middle bridge's inner-layer traces). The enclosure fit check now models a 0.6 mm rough stub on the right edge: 0 interference with the 0.7 mm side clearance |
 | 2026-11-22 | Brand mark rev C: a rectangular bathtub in isometric view with a tap, filled to just below the brim (replaces the ripple). Same geometry drives the case deboss, the logo, a compact app/fav icon and the settings-page header served by the firmware |
 | 2026-11-22 | Rev C additions: LIS2DW12 accelerometer (always on, ~1 µA; motion wake, double-tap acknowledge, tilt check), AW2013 I²C RGB LED driver + XL-1615 RGB LED replacing the green LED, 20 mm piezo disc bonded inside the plug driven in antiphase from GPIO16/17. LED and AW2013 sit on the switched sensor rail (an always-on anode would back-feed the unpowered driver), so the LED is capped at 5 mA per colour and pauses during FDC1004 conversions. KTD2026 was out of stock at JLC, hence the AW2013. A case-humidity sensor (SHTC3, seal-leak warning) was tried and dropped; the humidity-indicator dot and the leak test cover the seal |
-| 2026-11-29 | AW2013 LED driver (U9) and its capacitor C31 removed: the ESP32-S3 drives the RGB LED directly with LEDC PWM on GPIO15 / 18 / 47 through three 196 Ω resistors (R33-R35, in U9's place). Removes the 0.4 mm-pitch DFN (the riskiest part to assemble) and a BOM line; LEDC on the RC_FAST clock keeps patterns running in automatic light sleep. |
+| 2026-11-29 | AW2013 LED driver (U9) and its capacitor C31 removed: the ESP32-S3 drives the RGB LED directly with LEDC PWM on GPIO26 / 18 / 47 through three 196 Ω resistors (R33-R35, in U9's place). Removes the 0.4 mm-pitch DFN (the riskiest part to assemble) and a BOM line; LEDC on the RC_FAST clock keeps patterns running in automatic light sleep. |

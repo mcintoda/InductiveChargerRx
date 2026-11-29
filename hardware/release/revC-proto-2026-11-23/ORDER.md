@@ -19,7 +19,7 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 | Surface finish | **ENIG** (0.4 mm-pitch DFN and LGA parts) |
 | Via | 0.3 / 0.6 mm (standard) |
 | Board qty / assembled qty | see the table above (JLC minimum is 5 boards per order) |
-| Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 59 placed parts are on the bottom; 56 for the touch build) |
+| Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 60 placed parts are on the bottom; 57 for the touch build) |
 | Remove order number | "Specify a location" or "No" (there's no free silk area for it) |
 
 Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; U1 (ESP32)

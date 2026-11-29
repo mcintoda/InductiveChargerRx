@@ -1,5 +1,5 @@
 // RGB status LED: XL-1615 common-anode LED, anode on the switched sensor rail, cathodes sunk by ESP32-S3 LEDC PWM
-// (GPIO15 / 18 / 47 through 196 R: <= ~6 mA per colour, the rail is a GPIO and also feeds the FDC1004).
+// (GPIO26 / 18 / 47 through 196 R: <= ~6 mA per colour, the rail is a GPIO and also feeds the FDC1004).
 #pragma once
 #include <stdbool.h>
 
