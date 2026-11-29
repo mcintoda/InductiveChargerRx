@@ -31,6 +31,10 @@ TRACK_W, CLR, VIA_D, VIA_DRILL, EDGE_CLR, HOLE_CLR = 0.2, 0.15, 0.6, 0.3, 0.5, 0
 MARGIN = 0.035                     # rasterisation slack
 LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
 VIA_COST = 25.0
+# rip-up windows (side, mm) tried in turn; FIXROUTE_WIDE=1 adds wider ones for a stubborn last connection
+RIP_WINDOWS = [("a", 0.6), ("b", 0.6), ("a", 1.2), ("b", 1.2), ("ab", 0.8), ("ab", 1.6)]
+if os.environ.get("FIXROUTE_WIDE"):
+    RIP_WINDOWS += [("a", 2.0), ("b", 2.0), ("ab", 2.5), ("a", 3.0), ("b", 3.0)]
 # autorouter-only keep-outs, board frame (x0, y0, x1, y1) per layer (see route.py constrain_dsn)
 BAND = (36.0, 92.0)        # ends at the top of PAD1 (abs. y 142): the TMP117 sits behind PAD1 since the tab went (2026-11-29)
 FRONT_BAND = (30.5, 101.5)
@@ -586,7 +590,7 @@ def main():
         pairs = unconnected(drc(board))
         improved = False
         for pr in pairs:
-            for side, rip in (("a", 0.6), ("b", 0.6), ("a", 1.2), ("b", 1.2), ("ab", 0.8), ("ab", 1.6)):
+            for side, rip in RIP_WINDOWS:
                 name, n = route_pair(board, g, pr, in1, rip=rip, side=side)
                 count = plain_rounds(board, g, in1) if n else 10 ** 6
                 if count < best:
