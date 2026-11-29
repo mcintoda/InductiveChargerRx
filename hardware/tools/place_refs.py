@@ -4,7 +4,8 @@
 For each part (ICs, connectors and test points first, then the bench-tuning parts C4, C23, R2, then the rest):
 keep its current spot if it is already clear; otherwise try beside the part on each side, upright and turned
 90 deg, at 0.8 mm. A reference that fits nowhere is hidden from the silkscreen (it stays in the BOM / placement
-files and the assembly drawing). Board texts are moved off the edge the same way.
+files and the assembly drawing). A label that isn't clearly next to its own part (within 0.5 mm of it, and its own
+part's centre at least 1.4x nearer than any other part's) is removed too. Board texts are moved off the edge the same way.
 
     place_refs.py kicad/bath_monitor.kicad_pcb
 """
@@ -120,8 +121,29 @@ def main():
             placed.append(bb(t).buffer(GAP)); moved += 1
         else:
             t.SetVisible(False); hidden += 1
+    # A label must say which part it belongs to: right against its own part, and clearly nearer to it than to any
+    # other part. Anything ambiguous comes off the silkscreen (it stays in the BOM / placement files)
+    def crt(fp):
+        c = fp.GetCourtyard(pcbnew.B_CrtYd).BBox()
+        if c.GetWidth() == 0:
+            c = fp.GetBoundingBox(False, False)
+        return box(c.GetLeft() / MM, c.GetTop() / MM, c.GetRight() / MM, c.GetBottom() / MM)
+    parts = {fp.GetReference(): crt(fp) for fp in fps}
+    ambiguous = 0
+    for fp in fps:
+        t = fp.Reference()
+        if not t.IsVisible():
+            continue
+        r = bb(t)
+        own = r.distance(parts[fp.GetReference()])
+        c = r.centroid
+        d_own = c.distance(parts[fp.GetReference()].centroid)
+        d_other = min((c.distance(g.centroid) for k, g in parts.items() if k != fp.GetReference()), default=99)
+        if own > 0.5 or d_other < 1.4 * d_own:
+            t.SetVisible(False); ambiguous += 1
     pcbnew.SaveBoard(f, b)
-    print(f"references: {kept} kept, {moved} moved, {hidden} hidden (no clear spot at {H} mm)")
+    print(f"references: {kept} kept, {moved} moved, {hidden} hidden (no clear spot at {H} mm), "
+          f"{ambiguous} removed as ambiguous")
     print("hidden:", " ".join(sorted(fp.GetReference() for fp in fps if not fp.Reference().IsVisible()
                                      and fp.GetReference()[0] != "#")))
 

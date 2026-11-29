@@ -59,6 +59,12 @@ def pad_centre_offsets(pcb):
         out[fp.GetReference()] = ((min(x for x, _ in ps) + max(x for x, _ in ps)) / 2 - o.x / 1e6,
                                   (min(y for _, y in ps) + max(y for _, y in ps)) / 2 - o.y / 1e6)
     return out
+
+
+# Measured overrides (board mm from the KiCad origin), where JLC's own footprint origin differs from the pad
+# centre: U1 ESP32-S3-MINI-1 sat 2.5 mm towards the board's bottom with the pad-centre rule (preview 2026-11-29),
+# so its model is centred on the module body only when moved 2.55 mm the other way, towards the antenna end
+POS_OVERRIDE_REF = {"U1": (0.0, -2.55)}
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 
 
@@ -109,7 +115,7 @@ def main():
             if r["Ref"].startswith(NOT_PLACED) or r["Ref"] in DNP:
                 continue
             rot = (float(r["Rot"]) + ROT_FIX.get(r["Package"], 0) + ROT_FIX_REF.get(r["Ref"], 0)) % 360
-            dx, dy = offs.get(r["Ref"], (0.0, 0.0))     # pos file: x = board x, y = -board y
+            dx, dy = POS_OVERRIDE_REF.get(r["Ref"], offs.get(r["Ref"], (0.0, 0.0)))   # pos file: y = -board y
             cpl.append([r["Ref"], f'{float(r["PosX"]) + dx:.3f}mm', f'{float(r["PosY"]) - dy:.3f}mm',
                         "Bottom" if r["Side"] == "bottom" else "Top", f"{rot:.1f}"])
     os.remove(pos_file)
