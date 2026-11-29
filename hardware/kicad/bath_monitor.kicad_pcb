@@ -4167,6 +4167,8 @@
     )
   )
 
+  (gr_rect (start 104 103.2) (end 134 132.8)
+    (stroke (width 0.15) (type default)) (fill none) (layer "B.SilkS") (tstamp 49169116-0c26-4476-856a-aceff46717ca))
   (gr_line (start 104 140) (end 104 100)
     (stroke (width 0.2) (type default)) (layer "Dwgs.User") (tstamp 5eb23526-0595-44c9-905e-4eece080aa39))
   (gr_line (start 134 140) (end 104 140)
@@ -4265,6 +4267,9 @@
     (effects (font (size 0.8 0.8) (thickness 0.15)) (justify mirror))
   )
   (gr_text "D+" (at 119.675 76.475) (layer "B.SilkS") (tstamp ef006310-c047-41b4-b523-95b07cec0518)
+    (effects (font (size 0.8 0.8) (thickness 0.15)) (justify mirror))
+  )
+  (gr_text "QI COIL (behind battery)" (at 119 131.6) (layer "B.SilkS") (tstamp f58e1bc8-ae6f-42ae-ba7e-1b715e4178b7)
     (effects (font (size 0.8 0.8) (thickness 0.15)) (justify mirror))
   )
   (gr_text "Li-ion 403040, 500 mAh (behind PCB, B side)" (at 119 110) (layer "Dwgs.User") (tstamp 024165c5-0125-45fd-a5c3-f1028aec98bb)

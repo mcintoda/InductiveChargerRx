@@ -165,6 +165,7 @@ def TP(ref, net, x, y, r, text="tp"):
 
 G = 2.54
 _BLOCKS = []
+ROUTE_WIRES = False
 
 
 def _block(name):
@@ -367,7 +368,7 @@ DNP_DEFAULT = {"R11", "R15", "R16", "R17", "R20"}
 # E1..E6 = level pads (E1 bottom / wake, E6 default alarm); E8 = dry reference pad on IO7.
 for i in range(1, 8):
     px, py = pin("U1", str(4 + i))
-    col, row = 266.7 + G * (i - 1), 116.84 + 7.62 * (i - 1)
+    col, row = 266.7 + G * (i - 1), 116.84 + 7.62 * (i - 1 if i < 7 else 7)   # E8 (REF) last, below the shield row
     ref_r, ref_e = (f"R{10 + i}", f"E{i}") if i < 7 else ("R20", "E8")
     net = f"PAD{i}" if i < 7 else "PAD_REF"
     fp, note = (("BathMonitor:TouchPad_30x9mm", f"Level electrode {i} (1 = bottom / wake, 6 = default alarm)") if i < 7 else
@@ -376,12 +377,14 @@ for i in range(1, 8):
     W((px, py), (col, py), (col, row), pin(ref_r, "2"))
     P(ref_e, "Connector:TestPoint", net if i < 7 else "REF", fp, 243.84, row, 90, {"1": net}, text="tp", Note=note)
     W(pin(ref_r, "1"), (243.84, row))
-# driven shield
-SH_Y = pin("U1", "18")[1]
-R("R17", R1K, 294.64, SH_Y, 90, "SHIELD", "SHIELD_DRV", text=((0, 2.54, None), (0, 4.45, None)))
-W(pin("U1", "18"), pin("R17", "2")); W(pin("R17", "1"), (287.02, SH_Y))
-P("E7", "Connector:TestPoint", "SHIELD", "BathMonitor:ShieldTap", 287.02, SH_Y, 90, {"1": "SHIELD"}, text=((-3.0, 2.54, "right"), (0, 0, None)),
+# driven shield: the last row of the ladder, joined to IO14 by the SHIELD_DRV label (keeps U1's pins clear)
+SH_Y = 116.84 + 7.62 * 6
+R("R17", R1K, 254.0, SH_Y, 90, "SHIELD", "SHIELD_DRV")
+P("E7", "Connector:TestPoint", "SHIELD", "BathMonitor:ShieldTap", 243.84, SH_Y, 90, {"1": "SHIELD"}, text="tp",
   Note="Driven shield: L1 hatch around pads + L2 plane behind them")
+W(pin("R17", "1"), (243.84, SH_Y))
+W(pin("R17", "2"), (259.08, SH_Y)); LBL("SHIELD_DRV", 259.08, SH_Y, 0)
+x, y = pin("U1", "18"); W((x, y), (x - G, y)); LBL("SHIELD_DRV", x - G, y, 180)
 # inter-block signals
 for num, net in [("13", "VBAT_SENSE"), ("14", "SDA"), ("15", "SCL"), ("16", "SENSE_3V3"), ("17", "QI_DET_N")]:
     x, y = pin("U1", num); W((x, y), (x - G, y)); LBL(net, x - G, y, 180)
@@ -389,8 +392,8 @@ x, y = pin("U1", "36"); W((x, y), (x + G, y)); LBL("CHG_N", x + G, y, 0)
 # USB test pads
 W(pin("U1", "23"), (355.6, pin("U1", "23")[1])); TP("TP6", "USB_DN", 355.6, pin("U1", "23")[1], 270)
 W(pin("U1", "24"), (365.76, pin("U1", "24")[1])); TP("TP5", "USB_DP", 365.76, pin("U1", "24")[1], 270)
-LBL("USB_DN", 360.68, pin("U1", "23")[1], 0); LBL("USB_DP", 370.84, pin("U1", "24")[1], 0)
-W((355.6, pin("U1", "23")[1]), (360.68, pin("U1", "23")[1])); W((365.76, pin("U1", "24")[1]), (370.84, pin("U1", "24")[1]))
+for num in ("23", "24"):                                  # net names on the wire, clear of the TP references
+    x, y = pin("U1", num); LBL({"23": "USB_DN", "24": "USB_DP"}[num], x + 2 * G, y, 0)
 # accelerometer interrupt (RTC GPIO21, deep-sleep wake) and the two piezo drive pins -> block J
 for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B")]:
     x, y = pin("U1", num)
@@ -400,9 +403,9 @@ used = set(U1) | {"36"}
 NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in used])
 
 # the same electrode / shield nets, labelled on the ladder side
-for i, net, ang in [(1, "PAD1", 90), (5, "PAD5", 90), (6, "PAD6", 90), (7, "PAD_REF", 270)]:
+for i, net, ang in [(1, "PAD1", 90), (5, "PAD5", 90), (6, "PAD6", 90), (8, "PAD_REF", 270)]:
     LBL(net, 246.38, 116.84 + 7.62 * (i - 1), ang)
-LBL("SHIELD", 289.56, SH_Y, 90)
+LBL("SHIELD", 246.38, SH_Y, 90)
 
 # ===========================================================================
 # H. FDC1004 option: differential / ratiometric capacitance-to-digital converter
@@ -450,7 +453,7 @@ TEXTS += [
     ("Battery sense", 228.6, 43.18),
     ("TMP117 water temperature", 167.64, 172.72),
     ("ESP32-S3-MINI-1", 304.8, 66.04),
-    ("Level ladder electrodes (behind front wall)", 228.6, 175.26),
+    ("Level ladder electrodes (behind front wall)", 228.6, 182.88),
 ]
 
 
@@ -560,9 +563,14 @@ def field_layout(p, sym):
 
 def main():
     _place_blocks()
-    import sch_route
-    n, kept = sch_route.route(sys.modules[__name__])
-    print(f"schematic router: {n} connections drawn as wires, labels kept for: {', '.join(kept) or 'none'}")
+    # Connections between blocks are net labels at the pins (readable; 2026-11-29). sch_route.py can still turn
+    # them into drawn wires: ROUTE_WIRES = True
+    if ROUTE_WIRES:
+        import sch_route
+        n, kept = sch_route.route(sys.modules[__name__])
+        print(f"schematic router: {n} connections drawn as wires, labels kept for: {', '.join(kept) or 'none'}")
+    else:
+        print(f"schematic: {len(LABELS)} net labels")
     lib_symbols, items, pts = {}, [], []
     for p in PARTS:
         if p["lib"] not in lib_symbols:
@@ -626,7 +634,7 @@ def main():
 
     sch = [Sym("kicad_sch"), [Sym("version"), 20230121], [Sym("generator"), Sym("eeschema")],
            [Sym("uuid"), ROOT], [Sym("paper"), "A2"],
-           [Sym("title_block"), [Sym("title"), "Bath Monitor"], [Sym("date"), "2026-11-22"], [Sym("rev"), "C"],
+           [Sym("title_block"), [Sym("title"), "Bath Monitor"], [Sym("date"), "2026-11-29"], [Sym("rev"), "C"],
             [Sym("comment"), 1, "Generated by hardware/tools/gen_schematic.py - edit the script, not this file"]],
            [Sym("lib_symbols")] + list(lib_symbols.values())] + items + \
           [[Sym("sheet_instances"), [Sym("path"), "/", [Sym("page"), "1"]]]]
