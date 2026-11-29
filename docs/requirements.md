@@ -149,7 +149,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 |---|---|---|---|---|
 | HW-MCU-01 | ESP32-S3-MINI-1-N8 module (pre-certified radio), antenna overhanging the board edge, no copper under it. | SYS-CMP-01 | I | Met |
 | HW-MCU-02 | Wi-Fi RSSI ≥ −75 dBm at the router distance with the device on acrylic and steel tubs. | SYS-AL-02 | T: design §8.4 | Bench |
-| HW-MCU-03 | Programmable without the enclosure through a break-off USB-C tab, and through test pads after it is removed. | Manufacturing | D | Met |
+| HW-MCU-03 | Programmable without the enclosure through test pads (USB D+/D−/GND on TP5/TP6/TP2), no connector on the board. | Manufacturing, board cost | D | Met |
 
 ### 3.4 User interface (HW-UI)
 | ID | Requirement | Parent | Verify | Status |
@@ -170,7 +170,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 |---|---|---|---|---|
 | HW-MECH-01 | One-piece cup and a plug sealed by a radial 90 × 1.5 mm O-ring (22 % squeeze, ~65 % fill), held by 4 × M2 screws outboard of the seal; no glue. | SYS-EN-01 | A: gland calc; T: leak test | Met / Bench |
 | HW-MECH-02 | Internal stack clamps the PCB to the front wall; 1.6 mm PORON foam absorbs +10 % battery swelling at ≤ 50 % compression. | HW-SNS-02, SYS-SAF-02 | A: `enclosure.py` assert | Met |
-| HW-MECH-03 | Zero interference between all internal parts and the case in CAD, including a 0.6 mm rough stub from the broken-off tab. | Fit | A: `fit_and_render.py` | Met |
+| HW-MECH-03 | Zero interference between all internal parts and the case in CAD, with a 0.6 mm margin on the right edge. | Fit | A: `fit_and_render.py` | Met |
 | HW-MECH-04 | Bracket with two 40 mm mushroom-head suction cups; its top sits 3 mm below the full line; lips cover only the front edge round. | SYS-US-03 | I | Met |
 | HW-MECH-05 | Front face: alarm arrows at the default full line, side waterline grooves, grip grooves in the dry band; 3 mm front edge round. | SYS-US-03 | I | Met |
 | HW-MECH-06 | A humidity indicator inside the case shows any ingress. | SYS-EN-01 | I | Met |

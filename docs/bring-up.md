@@ -11,17 +11,33 @@ a spray bottle, salt, a vacuum jar or hand vacuum pump, the spare 0603 capacitor
 ## 0. Bench setup
 - **Flash each board once.** One command writes everything (bootloader, partition table, firmware, the unit's
   setup password and serial) in a single pass, and prints its quick start card:
+**Bring-up cable (make once, 10 min):** cut the far end off any USB data cable (USB-A or USB-C to your computer).
+Inside are four wires: **black GND, green D+, white D−, red +5 V**. Tape the red one off: brim has no 5 V input, and
+5 V anywhere on the board would damage it. Solder the other three to the round test pads on the back of the board
+(each is labelled with its function: 3V3 GND EN IO0 D+ D− in one row, BAT and REC below):
+
+| Wire | Pad | Net |
+|---|---|---|
+| black | TP2 | GND |
+| green | TP5 | USB D+ |
+| white | TP6 | USB D− |
+
+Power the board from its own battery (soldered to J1, red = pin 1), or with no battery from a bench supply set to
+3.8 V / 500 mA on **TP7 (+, VBAT) and TP2 (−)**. The ESP32-S3's built-in USB then shows up on the computer as a serial
+port: flashing and the console need no buttons. If a blank chip ever doesn't enter download mode, short **TP4 (IO0)
+to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off again before assembly (the pads stay).
+
   ```
   cd firmware && idf.py build                                         # once, for all boards
-  python3 tools/flash_unit.py --port /dev/ttyACM0 --serial A1         # per board, through the USB-C flash tab
+  python3 tools/flash_unit.py --port /dev/ttyACM0 --serial A1         # per board, through the bring-up cable
   idf.py -p /dev/ttyACM0 monitor                                      # console + log
   ```
   That one image is used for the whole of bring-up: there is no separate bench or test build.
-  - **USB attached** (tab or test pads): brim never deep-sleeps. Where it would sleep, it waits awake for the same
+  - **USB attached** (the bring-up cable on TP5/TP6): brim never deep-sleeps. Where it would sleep, it waits awake for the same
     wake conditions (water, charger, tap, timer) and restarts like a wake, so the console and log stay up.
   - **USB unplugged:** it deep-sleeps for real, so sleep current and battery life are measured on the same image.
-  - **Firmware changes during bring-up:** `idf.py -p <port> app-flash monitor` while the tab is on (app only, seconds);
-    after the tab is snapped off, upload from the settings page (double-tap brim on its charger first).
+  - **Firmware changes during bring-up:** `idf.py -p <port> app-flash monitor` while the cable is on (app only,
+    seconds); once the board is in its case, upload from the settings page (double-tap brim on its charger first).
   - Factory data again without reflashing the firmware: `flash_unit.py ... --factory-only`.
 - **USB console** (`brim>` prompt in `idf.py monitor`, whenever a computer is attached):
 
@@ -49,8 +65,7 @@ a spray bottle, salt, a vacuum jar or hand vacuum pump, the spare 0603 capacitor
 |---|---|---|
 | Resistance VBAT–GND and 3V3–GND before power | > 10 kΩ | Look for solder bridges at U2 (QFN) and U1 |
 | 3.7 V at J1 from a bench supply, 100 mA limit | 3V3 = 3.30 V ± 2 % | Check U4 orientation |
-| Flash through the USB-C flash tab (no battery needed, no buttons): `tools/flash_unit.py` (§0) | Boots to the `brim>` console; `info` shows the firmware; the 3V3 rail reads 3.30 V from USB | Check J2 solder joints, the CC resistors (R27–R30) and U6 |
-| Snap off the flash tab (no filing) | Stub ≤ 0.6 mm; no copper burr bridging the 4 cut inner-layer traces (look at the edge with a loupe) | Trim a burr with a knife; only file if the stub is over 0.6 mm |
+| Flash through the bring-up cable (§0), board powered from J1 or TP7: `tools/flash_unit.py` | A serial port appears; boots to the `brim>` console; `info` shows the firmware | Swap D+/D− (green/white) if no port appears; check the red wire is not connected; IO0/EN recovery (§0) |
 | Idle current in deep sleep, dry, off the charger (normal build) | **≤ 30 µA** (target 20 µA) | Check that GPIO12 is low (TMP117 rail off) and nothing back-feeds through SDA/SCL |
 
 ## 2. Touch electrodes (in the closed enclosure)

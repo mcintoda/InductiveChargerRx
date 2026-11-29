@@ -37,3 +37,5 @@ Google Pixel Battery Share (Pixel 5 to 9 series) can also charge brim back-to-ba
 - **Suction cups:** marketplace listings drift; any 40 mm clear PVC mushroom-head cup fits the keyholes (head ≤ 12 mm, neck ≤ 5.8 mm).
 
 Not in this list: the PCB and its SMD parts (JLC PCBA), the enclosure prints (`hardware/mech/out/`, JLC3DP), and a USB-C cable for the first flash.
+
+**Bring-up cable (not a part to buy):** any USB data cable from the drawer, far end cut off; GND/D+/D− soldered to TP2/TP5/TP6, red +5 V taped off. See docs/bring-up.md §0.

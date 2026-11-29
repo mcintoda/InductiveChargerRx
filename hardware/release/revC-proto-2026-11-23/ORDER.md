@@ -18,13 +18,14 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 | Surface finish | **ENIG** (0.4 mm-pitch DFN and LGA parts) |
 | Via | 0.3 / 0.6 mm (standard) |
 | Board qty / assembled qty | see the table above (JLC minimum is 5 boards per order) |
-| Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 67 placed parts are on the bottom) |
+| Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 59 placed parts are on the bottom; 56 for the touch build) |
 | Remove order number | "Specify a location" or "No" (there's no free silk area for it) |
 
-Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; J2 and U1 placed
-on their pad centres (JLC's models had landed off the pads). **Check in the placement preview before paying** (KiCad and JLC sometimes differ by 90/180°): pin 1 / the dot of
+Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; U1 placed
+on the module's body centre (JLC's model had landed off it). The break-off USB-C tab was removed the same day
+(board cost): there is no J2 or U6 any more. **Check in the placement preview before paying** (KiCad and JLC sometimes differ by 90/180°): pin 1 / the dot of
 U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, U7 LIS2DW12, U9 AW2013,
-D1 RGB LED, Q1, U4, U6 and J2 (USB-C opening facing the tab's outer edge). Fix any wrong one with
+D1 RGB LED, Q1 and U4. Fix any wrong one with
 `ROT_FIX` in `tools/jlc_outputs.py` and regenerate, or rotate it in JLC's editor.
 Not assembled (hand fitted): battery, Qi coil (L1), piezo (BZ1), electrodes are copper only.
 
@@ -44,5 +45,6 @@ Items 12–13 are spare capacitors and resistors for tuning the Qi receiver (C4,
 ## 4. Before the boards arrive
 - Install ESP-IDF **v5.3.6** (older versions carry known Mbed TLS CVEs).
 - Read docs/bring-up.md §0: each board is flashed **once** (`firmware/tools/flash_unit.py`: firmware + setup
-  password in one pass), then all of bring-up runs on that image over the USB console. Keep the flash tab on until
-  the electronics checks are done; after that, firmware updates go over Wi-Fi.
+  password in one pass), then all of bring-up runs on that image over the USB console. The board has no USB socket:
+  make the 3-wire bring-up cable (a cut USB cable on TP2/TP5/TP6, §0 of bring-up.md). Leave it on until the
+  electronics checks are done; after that, firmware updates go over Wi-Fi.

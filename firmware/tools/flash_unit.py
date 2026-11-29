@@ -8,7 +8,7 @@
 One esptool write covers the bootloader, partition table, OTA data, app (from --build, default build/: run
 `idf.py build` first, or point it at build-prod for production) and the 4 KB 'fctry' image at 0x16000. After that a
 unit needs no more cable flashing: bring-up runs over the USB console on the same image, and later firmware goes
-over the air (or `idf.py app-flash` while the flash tab is still on).
+over the air (or `idf.py app-flash` while the bring-up cable is on).
 The password lives only on the unit and its printed card. Labels go to labels/.
 """
 import argparse, os, re, secrets, subprocess, sys

@@ -85,8 +85,8 @@ static double now_s(void)
 }
 
 
-// battery for alerts and status: unknown (-1) while USB powers the board, where VBAT may only be the ~2.7 V that
-// leaks back through U4 with no cell fitted (the console's "sensors" still shows the raw reading)
+// battery for alerts and status: unknown (-1) while a computer is attached (bench work, often on a bench supply
+// instead of the cell; the console's "sensors" still shows the raw reading)
 static int batt_level(void) { return usb_serial_jtag_is_connected() ? -1 : power_battery_level(); }
 
 // PAD1 cannot wake the chip when the FDC1004 links are fitted: with the rail off its ESD diodes clamp the pad
@@ -209,7 +209,7 @@ static void checkin(bool online)
 static void bench_console_start(void);
 
 
-// A computer on the USB port (the flash tab, or the test pads) means bench work: deep sleep would turn the port off,
+// A computer on the USB port (the bring-up cable on TP5/TP6) means bench work: deep sleep would turn the port off,
 // so wait awake for whatever would have woken brim, then restart (a software restart keeps RTC memory, like a wake).
 // The console, the log and esptool's automatic reset into the bootloader keep working. Unplug: real deep sleep.
 // Returns only when the computer was unplugged.
@@ -709,8 +709,7 @@ void app_main(void)
         if (!power_on_charger() && !s_policy.active) sleep_now(wake_pad(), 6 * 3600);
     }
     // empty: say so once, then sleep until it is put on a charger (protects the cell, no brown-out loops).
-    // Not while USB is attached: the flash tab powers the board, and with no battery fitted ~2.7 V reaches VBAT
-    // backwards through U4 (no reverse-current block), which would read as an empty battery
+    // Not while USB is attached: that is bench work, often on a bench supply at TP7 set anywhere near the cut-off
     if (!power_on_charger() && !usb_serial_jtag_is_connected()) {
         int mv = power_battery_mv();
         if (mv > 0 && mv < BATT_EMPTY_MV) {

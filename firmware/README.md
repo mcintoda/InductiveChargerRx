@@ -18,16 +18,16 @@
 idf.py set-target esp32s3
 idf.py build
 ```
-**First flash: plug in and flash.** Every board ships with a break-off USB-C tab on its right edge
-(socket J2 + its own 3.3 V regulator U6). Plug a USB-C cable from the tab into the computer (no battery needed),
-then run:
+**First flash: three wires, no buttons.** There is no USB socket on the board. Cut the end off a USB data cable and
+solder black (GND), green (D+) and white (D−) to test pads TP2, TP5 and TP6; tape off the red +5 V wire (brim has no
+5 V input). Power the board from its battery, or a 3.8 V bench supply on TP7 (+) / TP2 (−). Details:
+[docs/bring-up.md §0](../docs/bring-up.md). Then run:
 
     idf.py -p /dev/ttyACM0 flash monitor      # Windows: -p COMx; macOS: /dev/cu.usbmodem*
 
 No buttons and no pins to short. esptool resets the chip into its bootloader through the ESP32-S3's
 built-in USB-Serial/JTAG, and a blank chip enumerates on its own. The firmware stays awake while a computer is
-attached. Then snap the tab off (pliers, bend once along the slots) and assemble. No filing needed: the enclosure clears the rough stub.
-The TP5/TP6 pads (D+/D−) still work for re-flashing a board without its tab. IO0 (TP4) is only for recovery.
+attached. Unsolder the wires before assembly. IO0 (TP4) and EN (TP3) are only for recovery.
 Later updates: put brim on its charger, open the settings page, upload `build/brim.bin`.
 
 ## Release builds and production
@@ -41,7 +41,7 @@ Boards flashed before 2026-11-23 need `idf.py erase-flash` once (the partition t
 - **One flash per board:** `idf.py build`, then `python3 tools/flash_unit.py --port <port> --serial A1` (bootloader,
   partitions, app and factory data in one write). The same image does all of bring-up: with USB attached it never
   deep-sleeps (it waits awake for the wake conditions and restarts like a wake); unplugged it sleeps normally.
-  Code changes: `idf.py app-flash` while the tab is on, the settings page's upload after.
+  Code changes: `idf.py app-flash` while the cable is on, the settings page's upload after.
 - **USB console** (`brim>`; any build while a computer is attached): `info`, `sensors`, `fake <mm>|off`,
   `alert nearly|full|hot|battery|test`, `led <state>`, `beep [chirp]`, `log`, `recal`. See docs/bring-up.md §0.
 - **Last bath log:** 2 s samples (up to 512) saved to flash before each sleep; *Last bath log (CSV)* on the settings

@@ -82,5 +82,5 @@ signed with it, so **losing it means those units can never be updated**, and any
 2. First boot burns the eFuses, encrypts the flash in place and generates the NVS key. From then on, updates are
    signed OTA uploads only.
 3. Functional test on that same image over the USB console (`info`, `sensors`, `led`, `beep`, `fake`, `alert`),
-   still through the tab: no test firmware to load and remove.
-4. Snap off the USB tab, assemble, leak test.
+   still through the test-pad cable: no test firmware to load and remove.
+4. Unsolder the cable (or lift the pogo fixture), assemble, leak test.
