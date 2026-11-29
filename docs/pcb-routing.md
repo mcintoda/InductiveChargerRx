@@ -20,6 +20,7 @@ The grid router leaves 0.05 mm staircases, dead-end stubs, copper joined only by
 python3 hardware/tools/tidy_board.py hardware/kicad/bath_monitor.kicad_pcb    # joints, stubs, loops, staircases
 python3 hardware/tools/hand_fixes_revC.py hardware/kicad/bath_monitor.kicad_pcb   # 5 spots tidy can't reach (rev C only)
 python3 hardware/tools/fillet_notches.py hardware/kicad/bath_monitor.kicad_pcb    # fill every notch < 90 deg
+python3 hardware/tools/no_acute.py hardware/kicad/bath_monitor.kicad_pcb         # no two tracks meet at < 90 deg
 ```
 - `tidy_board.py` drives `tidy_tracks.py` per net and layer. Steps:
   - join copper that only touched by overlap;
@@ -32,6 +33,9 @@ python3 hardware/tools/fillet_notches.py hardware/kicad/bath_monitor.kicad_pcb  
 - `hand_fixes_revC.py` replaces 5 slanted pad entries and router clusters (U7 +3V3 ×2, ILIM, FDC_CIN2, ACC_INT)
   with square ones. It matches exact segments of tidy's output and stops if they're missing.
 - `fillet_notches.py` measures the real copper outline (tracks, pads, vias and zones merged per net, `acid_traps.py`).
+- `no_acute.py` checks the tracks themselves: where two tracks of a net meet at under 90 deg it cuts one back and
+  drops a perpendicular chord onto the other (or chamfers a plain bend), so every joint is 90 deg or more. Run
+  `fillet_notches.py` and `no_acute.py` again until both report nothing.
   A short track across the mouth of each notch under 90° makes both new corners 90° + θ/2. Any fillet that causes a
   DRC error is retried at 0.15 mm, then dropped.
 
