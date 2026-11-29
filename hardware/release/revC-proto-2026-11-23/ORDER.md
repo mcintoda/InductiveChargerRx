@@ -22,8 +22,8 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 | Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 59 placed parts are on the bottom; 56 for the touch build) |
 | Remove order number | "Specify a location" or "No" (there's no free silk area for it) |
 
-Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; U1 placed
-on the module's body centre (JLC's model had landed off it). The break-off USB-C tab was removed the same day
+Already corrected in `cpl_jlc.csv` after the first preview (2026-11-29): U2, U4, U5 turned 90° CCW; U1 (ESP32)
+turned 180° so its antenna sits at the board's top edge, on its pad centre. The break-off USB-C tab was removed the same day
 (board cost): there is no J2 or U6 any more. **Check in the placement preview before paying** (KiCad and JLC sometimes differ by 90/180°): pin 1 / the dot of
 U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, U7 LIS2DW12, U9 AW2013,
 D1 RGB LED, Q1 and U4. Fix any wrong one with

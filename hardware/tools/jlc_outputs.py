@@ -42,7 +42,7 @@ OX, OY = 100.0, 50.0
 NOT_PLACED = ("E", "TP", "J1", "L1", "BZ", "#")
 ROT_FIX = {}          # e.g. {"SOT-23": 180} after checking the JLC preview
 # per part, from the JLC placement preview (2026-11-29): +90 = turn 90 deg CCW as seen in JLC's bottom view
-ROT_FIX_REF = {"U2": 90, "U4": 90, "U5": 90}
+ROT_FIX_REF = {"U2": 90, "U4": 90, "U5": 90, "U1": 180}   # U1: JLC drew the ESP32 antenna at the wrong end
 # JLC places each part by the centre of its pad field. Where KiCad's footprint origin is elsewhere (J2 USB-C:
 # origin 1.5 mm in front of the pads; U1 ESP32-S3-MINI-1: body centre, 2.55 mm from the pads because of the
 # antenna end) the model landed off the pads in the JLC preview (2026-11-29), so the CPL gives pad-field centres.
@@ -61,10 +61,9 @@ def pad_centre_offsets(pcb):
     return out
 
 
-# Measured overrides (board mm from the KiCad origin), where JLC's own footprint origin differs from the pad
-# centre: U1 ESP32-S3-MINI-1 sat 2.5 mm towards the board's bottom with the pad-centre rule (preview 2026-11-29),
-# so its model is centred on the module body only when moved 2.55 mm the other way, towards the antenna end
-POS_OVERRIDE_REF = {"U1": (0.0, -2.55)}
+# Overrides (board mm from the KiCad origin) where the pad-centre rule is not enough. None now: U1's earlier
+# "shift" was JLC drawing the module 180 deg round about its pad centre, fixed by the rotation above (2026-11-29)
+POS_OVERRIDE_REF = {}
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 
 
