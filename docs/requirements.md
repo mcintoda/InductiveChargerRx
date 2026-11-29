@@ -76,7 +76,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 | SYS-PF-01 | Battery life shall be ≥ 4 months at one bath a day (target 6). | Charge about twice a year | A: design §3.6; T: PPK2 per-bath charge | Bench |
 | SYS-PF-02 | A full charge shall take ≤ 3 h. | Overnight not needed | T | Bench |
 | SYS-PF-03 | Temperature accuracy shall be ±0.5 °C at 30–45 °C water in the closed enclosure. | Allows an NTC in cost-reduced tiers | T: bring-up §3 | Bench |
-| SYS-PF-04 | Outside dimensions shall be ≤ 45 × 120 × 11 mm, weight ≤ 60 g. | Small enough to ignore | I: CAD (43.8 × 119.8 × 10.45 mm) | Met / Bench (weight) |
+| SYS-PF-04 | Outside dimensions shall be ≤ 45 × 120 × 11 mm, weight ≤ 60 g. | Small enough to ignore | I: CAD (43.8 × 107.6 × 10.45 mm) | Met / Bench (weight) |
 | SYS-PF-05 | Splashes, bubble bath, bath oils and condensation shall cause no false alarm. | Real baths | T: bring-up §2 spray and salt tests | Bench |
 
 ### 2.5 Environment and durability
@@ -131,7 +131,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 | HW-SNS-03 | A driven shield (side strips + inner-layer plane) shall surround the electrodes to reject water films. | SYS-PF-05 | I | Met |
 | HW-SNS-04 | Each fully covered pad shall change its reading by ≥ 15 % (touch) or ≥ 3 pF (FDC1004). | SYS-FN-02 | T: bring-up §2 | Bench |
 | HW-SNS-05 | The board shall support both the ESP32-S3 touch sensing and an FDC1004, selected by fitted 0 Ω links. | Risk reduction | I | Met |
-| HW-SNS-06 | Water temperature: TMP117 on a thermally isolated board tab pressed to a thin wall window via a gap pad; powered only while measuring. | SYS-PF-03 | T | Bench |
+| HW-SNS-06 | Water temperature: TMP117 on the back of the board behind PAD1 (no isolated tab since the 100 mm board: reads through wall, pad and PCB, slower and slightly low); powered only while measuring. | SYS-PF-03 | T | Bench (proto: precision not required) |
 
 ### 3.2 Power (HW-PWR)
 | ID | Requirement | Parent | Verify | Status |

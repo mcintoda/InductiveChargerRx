@@ -35,7 +35,7 @@ OUT = os.path.join(HERE, "out")
 IMG = os.path.join(HERE, "..", "..", "docs", "img")
 
 # ---------------- parameters (mm) ----------------
-PCB_W, PCB_L, PCB_T = 38.0, 112.0, 1.0           # incl. thermal tab; top corners R5.5
+PCB_W, PCB_L, PCB_T = 38.0, 99.8, 1.0            # plain rectangle since 2026-11-29 (no TMP117 or flash tab); top corners R5.5
 CLR_SIDE, CLR_TOP, CLR_BOT = 0.7, 2.6, 0.8         # PCB-to-cavity clearance; top keeps the module clear of the plug skirt
 CAV_W, CAV_L, CAV_R = PCB_W + 2 * CLR_SIDE, PCB_L + CLR_TOP + CLR_BOT, 6.0
 T_FRONT, T_SIDE, T_BACK = 1.2, 2.2, 1.5           # wall thicknesses
@@ -53,7 +53,7 @@ EDGE_FILLET = 3.0                                 # soft, phone-like front edge 
 FRONT_ROUND = EDGE_FILLET
 
 # plug / radial gland (ISO 3601-style starting values for CS 1.5 mm, static radial)
-ORING_CS, ORING_ID = 1.5, 90.0
+ORING_CS, ORING_ID = 1.5, 82.0                   # 82 x 1.5 NBR: ~4 % installed stretch (100 mm board)
 PLUG_CLR = 0.10                                   # radial clearance plug skirt <-> bore
 GLAND_DEPTH, GLAND_W = 1.05, 2.30                 # radial gap 1.15 mm -> ~22 % squeeze, ~70 % fill
 SKIRT_T = 2.2
@@ -65,8 +65,6 @@ BORE_CHAMFER = 0.6                                # lead-in at the cup opening (
 SCREW_Z, SCREW_Y = DEPTH - 2.1, (-30.0, 30.0)     # screw axis outboard of the groove
 SCREW_CLEAR, SCREW_PILOT = 2.3, 1.6
 
-# thermal window (TMP117 on the PCB tab): front wall thinned to 0.8 mm
-WIN_W, WIN_H, WIN_T = 10.0, 7.0, 0.8
 
 # device frame: cavity centred on X=0, Y=0
 CAV_TOP = CAV_L / 2
@@ -98,11 +96,6 @@ def make_cup():
     lead = (cq.Workplane("XY").workplane(offset=DEPTH - BORE_CHAMFER)
             .placeSketch(rrect(CAV_W, CAV_L, CAV_R)).extrude(BORE_CHAMFER, taper=-45))
     cup = cup.cut(lead)
-    # thermal window pocket (from inside) behind the TMP117 tab
-    wx, wy = pcb_to_dev(19.0, 107.0)
-    pocket = (cq.Workplane("XY").workplane(offset=WIN_T).center(wx, wy)
-              .placeSketch(rrect(WIN_W, WIN_H, 1.0)).extrude(T_FRONT - WIN_T))
-    cup = cup.cut(pocket)
     # retention screw clearance holes through both long side walls (countersunk outside)
     for sy in SCREW_Y:
         for side in (-1, 1):

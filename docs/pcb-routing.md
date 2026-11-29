@@ -48,7 +48,7 @@ Re-running this replaces the hand-locked routing, so only do it for a new board 
 ## What `route.py prep` already does
 - **Electrode lanes:** a via inside each of the 7 electrodes, then a straight 0.2 mm lane on B.Cu up to the electronics
   band. B.Cu sits behind the hatched In1 SHIELD, so the lanes are shielded from the water.
-- **TMP117 bus and NTC:** straight B.Cu lanes through the electrode band to the thermal tab and to TH1.
+- **TMP117 bus and NTC:** straight B.Cu lanes through the electrode band to the TMP117 behind PAD1 and to TH1.
 - **Thermal vias** under the BQ51050B exposed pad and the ESP32 module's ground pads (0.3 mm drill, JLC standard).
 - **Autorouter constraints** (in the DSN only):
   - keep-out over the whole electrode band;

@@ -38,12 +38,15 @@ static void end_session(policy_t *p)
 }
 
 // One level scale through and above the line: the alarm pad counts as reached when it is full (FDC levels stop
-// just short of the pad top), and above the top pad the dry REF pad (63..69 mm) carries on (60..63 mm is unseen).
+// just short of the pad top), and above the top pad the dry REF pad carries on (compressed, see below).
 static float ext_level(const policy_t *p, const policy_in_t *in)
 {
     float v = in->level_mm;
     if (in->at_alarm && v < p->alarm_mm) v = p->alarm_mm;
-    if (in->ref_frac > 0.02f) v = fmaxf(v, 63.0f + 6.0f * in->ref_frac);     // REF spans 63..69 mm
+    // continuous from the top pad (60) on: the REF pad really spans 63..69 mm, but a jump to 63 when it first
+    // gets wet would look like a step (someone getting in) and hide a running tap's repeats
+    // (8 mm: the 6 mm pad plus ~1 mm fringe each side, so a rise keeps its real rate)
+    if (in->ref_frac > 0.02f) v = fmaxf(v, 60.0f + 8.0f * in->ref_frac);
     return v;
 }
 

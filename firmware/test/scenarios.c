@@ -86,7 +86,7 @@ static bool tapped(const scen_t *s, double a, double b)
 
 // sensor models (same as test_logic.c)
 static const float BASE[LVL_CH] = {20000, 19500, 19800, 20200, 19900, 20100, 15000};
-static const float FULLF[LVL_CH] = {0.30f, 0.32f, 0.31f, 0.33f, 0.32f, 0.31f, 0.21f};
+static const float FULLF[LVL_CH] = {0.23f, 0.32f, 0.31f, 0.33f, 0.32f, 0.31f, 0.21f};
 static float frac_model(float level, float bottom, float h)
 {
     float f = (level - (bottom - 1.0f)) / (h + 2.0f);
@@ -95,14 +95,14 @@ static float frac_model(float level, float bottom, float h)
 static bool g_fdc_build;   // FDC build: PAD1, PAD5, PAD6 and REF are on the FDC1004 (their touch links not fitted)
 static void touch_raw(float L, uint32_t raw[LVL_CH])
 {
-    for (int k = 0; k < LVL_PADS; k++) raw[k] = (uint32_t)(BASE[k] + BASE[k] * FULLF[k] * frac_model(L, k * 10.0f, 9.0f));
+    for (int k = 0; k < LVL_PADS; k++) raw[k] = (uint32_t)(BASE[k] + BASE[k] * FULLF[k] * frac_model(L, k ? k * 10.0f : 2.0f, k ? 9.0f : 7.0f));
     raw[LVL_REF] = (uint32_t)(BASE[LVL_REF] + BASE[LVL_REF] * FULLF[LVL_REF] * frac_model(L, 63.0f, 6.0f));
     if (g_fdc_build) raw[0] = (uint32_t)BASE[0], raw[4] = (uint32_t)BASE[4], raw[5] = (uint32_t)BASE[5], raw[LVL_REF] = (uint32_t)BASE[LVL_REF];
 }
 static void fdc_raw(float L, float pf[FDC_CH])
 {
-    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {5.5f, 5.8f, 5.8f, 3.9f};
-    const float bottom[FDC_CH] = {0, 40, 50, 63}, h[FDC_CH] = {9, 9, 9, 6};
+    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {4.3f, 5.8f, 5.8f, 3.9f};   // PAD1 7 mm tall
+    const float bottom[FDC_CH] = {2, 40, 50, 63}, h[FDC_CH] = {7, 9, 9, 6};
     for (int i = 0; i < FDC_CH; i++) pf[i] = base[i] + full[i] * frac_model(L, bottom[i], h[i]);
 }
 

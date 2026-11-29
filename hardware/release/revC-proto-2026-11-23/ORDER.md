@@ -13,6 +13,7 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 
 | Option | Choose |
 |---|---|
+| Board size | **38 × 99.8 mm** (under JLC's 100 mm tier) |
 | Layers / thickness | 4 layers, **1.0 mm**, stackup JLC04101H-7628 |
 | Solder mask / silkscreen | **White** / black |
 | Surface finish | **ENIG** (0.4 mm-pitch DFN and LGA parts) |
@@ -39,7 +40,7 @@ Resin units are test units only (not rated for long skin contact): see docs/encl
 
 ## 3. Hand parts (`bom_hand_parts.csv`, docs/bom-hand-parts.md)
 Amazon (battery, O-ring, suction cups, Qi pads), Digi-Key (coil, piezo, thermal pad, grease, humidity cards),
-McMaster (screws, foam). Pick the exact Amazon listings: O-ring must be **90 mm ID × 1.5 mm cross-section**.
+McMaster (screws, foam). Pick the exact Amazon listings: O-ring must be **82 mm ID × 1.5 mm cross-section** (the case got 12 mm shorter with the 100 mm board). Skip the thermal gap pad: there is no thermal window any more.
 Items 12–13 are spare capacitors and resistors for tuning the Qi receiver (C4, C23) and FOD (R2) on the bench.
 
 ## 4. Before the boards arrive

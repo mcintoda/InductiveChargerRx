@@ -39,7 +39,7 @@ How each merge was done:
 
 ![Front copper (water side)](img/pcb_front.png)
 
-Board: **38 × 102 mm body + 12 × 10 mm thermal tab** (top corners R5.5 to pass the enclosure's O-ring bore), 4 layers, 1.0 mm FR-4, all components on
+Board: **38 × 99.8 mm** (since 2026-11-29, under JLC's 100 mm price tier; all four corners R5.5 to fit the enclosure's bore), 4 layers, 1.0 mm FR-4, all components on
 the **back** (single-sided SMT at JLC). Height bands, from the top (dry) to the bottom (first to get wet):
 
 | Band (from top) | Height | Contents | Why here |
@@ -48,7 +48,7 @@ the **back** (single-sided SMT at JLC). Height bands, from the top (dry) to the 
 | 4.6–29.5 mm | 25 | All electronics: module, Qi charger, LDO, detector, touch resistors, test pads, coil + battery solder pads. Solid GND on all 4 layers | Kept dry and close together. The GND pours end before the electrodes start |
 | 32–38 mm | 6 | **REF** dry reference electrode | Never wet in normal use. Tracks drift from temperature, humidity and nearby hands. If it does get wet, the water is far above the alarm level |
 | 42–101 mm | 60 | **Level electrodes PAD6 … PAD1**, 30 × 9 mm at 10 mm pitch | The 60 mm sensing range. PAD6 top = default alarm level |
-| 102–112 mm | 10 | **Thermal tab** with TMP117 | Lowest point, so it is wet before the level sensor wakes. The 6 mm neck limits heat flow from the board |
+| 92–99 mm | 7 | PAD1 is 7 mm tall (was 9): its top stays in line, its bottom moved up 2 mm. TMP117 + C20 sit behind it on the back | Board ends at 99.8 mm |
 
 ![Back side (assembly side), mirrored view](img/pcb_back.png)
 

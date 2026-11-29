@@ -18,6 +18,7 @@
 #define LVL_PITCH_MM 10.0f
 #define LVL_PAD_H_MM 9.0f
 #define LVL_FRINGE_MM 1.7f
+#define LVL_PAD1_OFFSET_MM 2.0f    // PAD1 is 7 mm tall, its top in line with the others: it starts 2 mm higher (100 mm board)
 #define LVL_RANGE_MM 60.0f
 #define LVL_DEFAULT_FULL_FRAC 0.25f   // first guess: wet adds ~25 % to the raw count (learned later)
 #define LVL_WET_FRAC 0.70f            // per-pad wet decision (above the worst water-film case)

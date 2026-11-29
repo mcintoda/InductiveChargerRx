@@ -82,7 +82,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Check | Pass |
 |---|---|
 | Container at 30 / 37 / 40 / 45 °C, compare with the reference thermometer after 3 min | ±0.3 °C (sensor ±0.1 °C plus the wall gradient) |
-| Step from 25 °C to 40 °C water: time to within 0.3 °C | ≤ 3 min (estimate 60–90 s time constant). If slower: thinner gap pad, check the pad covers the window |
+| Step from 25 °C to 40 °C water: time to within 0.5 °C, and the settled offset vs the reference thermometer | Record both (TMP117 sits behind PAD1, not on an isolated tab, so expect several minutes and a small low offset). The 38 °C too-hot alert needs the offset known: correct it in firmware if > 0.5 °C |
 
 ## 4. Wireless charging (BQ51050B + TDK WR303050-12F5-ID)
 | Check | Pass | Tunable |

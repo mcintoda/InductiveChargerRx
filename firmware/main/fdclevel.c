@@ -12,7 +12,7 @@ void fdc_cal_init(fdc_cal_t *c, const float pf[FDC_CH])
 {
     memset(c, 0, sizeof(*c));
     memcpy(c->base, pf, sizeof(c->base));
-    c->g5 = c->g6 = 1.05f;
+    c->g5 = c->g6 = 1.35f;     // PAD5/6 vs the 7 mm PAD1 (1.05 for equal pads x 9/7); learned from there
     c->valid = true;
 }
 

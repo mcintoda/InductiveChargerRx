@@ -10,7 +10,7 @@ onto the electrodes, a **flat back** within about 5 mm of a Qi pad, and as small
 
 | Box | Outside (mm) | Verdict |
 |---|---|---|
-| Hammond 1555C2GY (PC, IP68) | 120 × 65 × 40.5 | **Fits the 112 mm PCB**, but has about 3.5× the volume of the custom design. The lid has molded standoffs and corner screw bosses, so the PCB can't lie flat on a wall. An air gap of ~1 mm costs most of the electrode signal (each 0.1 mm of air costs about 20 %), so the lid features would need to be ground off. Opaque grey (a clear-lid 1554 variant exists) |
+| Hammond 1555C2GY (PC, IP68) | 120 × 65 × 40.5 | **Fits the 100 mm PCB**, but has about 3.5× the volume of the custom design. The lid has molded standoffs and corner screw bosses, so the PCB can't lie flat on a wall. An air gap of ~1 mm costs most of the electrode signal (each 0.1 mm of air costs about 20 %), so the lid features would need to be ground off. Opaque grey (a clear-lid 1554 variant exists) |
 | Hammond 1551 miniature (PC, IP68) | 60 × 35 × 22 / 80 × 40 × 22 | Too short for the 60 mm electrode ladder |
 | Takachi WP (ABS/ASA, IP67) | smallest found 100 × 100 × 25 | Wrong shape, and IP67 (temporary immersion) |
 | Takachi WH handheld (IP67) | 88 × 146 × 20 and up | Thin, but wide, IP67, and has a battery door (an extra seal) |
@@ -36,11 +36,11 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
 
 ![Parts](img/enclosure_parts.png)
 
-**Outside size: 43.8 × 119.8 × 10.45 mm** (internal cavity 39.4 × 115.4 × 7.75 mm). The cavity has 2.6 mm of extra length above the PCB so the ESP32 module clears the plug skirt. Three printed parts:
+**Outside size: 43.8 × 107.6 × 10.45 mm** (internal cavity 39.4 × 103.2 × 7.75 mm). The cavity has 2.6 mm of extra length above the PCB so the ESP32 module clears the plug skirt. Three printed parts:
 
 | Part | What it does |
 |---|---|
-| **Cup** | One piece: 1.2 mm flat front wall (the sensing face), 2.2 mm side walls, open back. A 0.8 mm thermal window sits behind the TMP117 tab. The bore entry has a 0.6 mm lead-in chamfer so it doesn't cut the O-ring |
+| **Cup** | One piece: 1.2 mm flat front wall (the sensing face), 2.2 mm side walls, open back. The bore entry has a 0.6 mm lead-in chamfer so it doesn't cut the O-ring |
 | **Plug** | 1.5 mm flat back wall (Qi face) with a 2.2 mm skirt carrying the O-ring groove. Two posts press the PCB onto the front wall in the electronics band, and a pry notch at the top edge allows opening |
 | **Bracket** | Stays stuck to the tub with 2 suction cups. The device slides in from the top and rests on two corner stops. 72 mm tall: its top sits ~3 mm below the side waterline grooves, so they stay visible when docked. Side lips (2.5 mm) overlap only the 3 mm front edge round, so the electrodes, the alarm arrows (~1.2 mm clear) and the thermal window stay fully exposed. Lift the device out to charge, pinching the grip grooves, and lay it **face up on any flat Qi pad, like a phone** (back down, the "Qi" ring over the pad centre) |
 
@@ -117,13 +117,12 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
 | 1 | O-ring 90 × 1.5 mm, NBR 70 Sh A (buy a few) |
 | 4 | Screw M2 × 6 mm, flat head, thread-forming for plastic, 18-8 stainless, Torx (McMaster-Carr **95893A165**, pack of 50). The tip reaches ~1.5 mm past the plug skirt, clear of the coil and foam (fit check) |
 | 1 | PORON foam 1.6 mm, Ø30 mm (behind the coil) |
-| 1 | Thermal gap pad 0.5 mm, 10 × 7 mm (TMP117 tab ↔ thermal window) |
 | 2 | Suction cup Ø40 mm with mushroom head, see section 2.7 (Amazon, e.g. Flintronic 40 mm 12-pack) |
 | – | Silicone O-ring grease (no epoxy anywhere) |
 
 ### 2.5 Assembly and leak test
 0. Flash the firmware through the test-pad cable (docs/bring-up.md §0), then unsolder the three wires. The cavity leaves 0.7 mm per side around the board (the fit check still models a 0.6 mm margin on the right edge, where the flash tab used to be).
-1. Put the gap pad on the cup's thermal window. Drop the PCB in electrode-side-first, then the battery, coil and foam.
+1. Drop the PCB in electrode-side-first, then the battery, coil and foam.
 2. Grease the O-ring lightly, roll it into the plug groove, and press the plug in (the lead-in chamfer guides it). Fit the 4 screws.
 3. **Leak test before first bath use.** Put the closed device in a jar of water and pull a light vacuum
    (a hand vacuum pump or a food-saver jar). A stream of bubbles marks a leak. Then do 1 h at 0.5 m in 45 °C

@@ -15,7 +15,7 @@ static int fails, checks;
 
 // --- pad model: linear over the pad with ~1 mm fringe each side (matches electrode_sim.py) ---
 static const float BASE[LVL_CH] = {20000, 19500, 19800, 20200, 19900, 20100, 15000};
-static const float FULL_FRAC[LVL_CH] = {0.30f, 0.32f, 0.31f, 0.33f, 0.32f, 0.31f, 0.21f};   // true wet gains
+static const float FULL_FRAC[LVL_CH] = {0.23f, 0.32f, 0.31f, 0.33f, 0.32f, 0.31f, 0.21f};   // true wet gains
 
 static float g_wet_scale = 1.0f;   // return-path coupling: scales every wet pad together
 
@@ -28,7 +28,7 @@ static float frac_model(float level, float bottom, float h)
 static void sample(float level, float drift, float film_pad, float film_frac, uint32_t raw[LVL_CH])
 {
     for (int k = 0; k < LVL_PADS; k++) {
-        float f = frac_model(level, k * 10.0f, 9.0f);
+        float f = frac_model(level, k ? k * 10.0f : 2.0f, k ? 9.0f : 7.0f);
         if (k == (int)film_pad) f = fmaxf(f, film_frac);
         raw[k] = (uint32_t)(BASE[k] * (1 + drift) + BASE[k] * FULL_FRAC[k] * f * g_wet_scale);
     }
@@ -46,7 +46,7 @@ static void test_level(void)
     // a first fill teaches each pad's full-wet value; a second fill is then accurate
     for (float L = -5; L <= 62; L += 0.5f) { sample(L, 0, -1, 0, raw); lvl_compute(&cal, raw); }
     float worst = 0;
-    for (float L = 5; L <= 58; L += 0.5f) {   // below ~4.5 mm PAD1 is not yet 'wet' (by design)
+    for (float L = 6.5f; L <= 58; L += 0.5f) {   // PAD1 (7 mm, from 2 mm) is half wet only from 5.5 mm (by design)
         sample(L, 0, -1, 0, raw);
         lvl_result_t r = lvl_compute(&cal, raw);
         float err = fabsf(r.level_mm - L);
@@ -115,8 +115,8 @@ static void test_return_path(void)
 // FDC1004 model in pF: base includes the ESP32 pin / trace parasitics on the shared nets
 static void fdc_sample(float level, float s, float drift, float pf[FDC_CH])
 {
-    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {5.5f, 5.8f, 5.8f, 3.9f};
-    const float bottom[FDC_CH] = {0, 40, 50, 63}, h[FDC_CH] = {9, 9, 9, 6};
+    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {4.3f, 5.8f, 5.8f, 3.9f};   // PAD1 7 mm tall
+    const float bottom[FDC_CH] = {2, 40, 50, 63}, h[FDC_CH] = {7, 9, 9, 6};
     for (int i = 0; i < FDC_CH; i++) pf[i] = base[i] * (1 + drift) + full[i] * frac_model(level, bottom[i], h[i]) * s;
 }
 

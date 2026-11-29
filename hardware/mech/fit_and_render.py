@@ -29,21 +29,13 @@ Z_BACK_PCB = Z_PCB + E.PCB_T
 
 
 SCREW_L = 6.0                                      # M2 x 6 mm flat head (overall length)
-STUB = 0.6                                         # worst-case break-off stub, see pcb()
 
 
 def pcb():
     x0, y0 = E.pcb_to_dev(0, 0)
-    body = (cq.Workplane("XY").workplane(offset=Z_PCB).center(0, y0 - 51.0)
-            .placeSketch(cq.Sketch().rect(E.PCB_W, 102.0).vertices(">Y").fillet(5.5)).extrude(E.PCB_T))
-    tx, ty = E.pcb_to_dev(19.0, 107.0)
-    tab = cq.Workplane("XY").workplane(offset=Z_PCB).center(tx, ty).rect(12.0, 10.0).extrude(E.PCB_T)
-    # unfiled stub left where the USB flash tab was snapped off (right edge, PCB y 9.5..21.5): the mouse bites sit
-    # on the edge line, so a break leaves <= ~0.3 mm; model 0.6 mm of rough FR4 as the worst case
-    _, sy = E.pcb_to_dev(0, (9.5 + 21.5) / 2)
-    stub = (cq.Workplane("XY").workplane(offset=Z_PCB).center(E.PCB_W / 2 + STUB / 2, sy)
-            .rect(STUB, 12.0).extrude(E.PCB_T))
-    return body.union(tab).union(stub)
+    body = (cq.Workplane("XY").workplane(offset=Z_PCB).center(0, y0 - E.PCB_L / 2)
+            .placeSketch(cq.Sketch().rect(E.PCB_W, E.PCB_L).vertices().fillet(5.5)).extrude(E.PCB_T))   # R5.5 all corners
+    return body
 
 
 def box(cx, cy, w, l, z0, h):
@@ -59,6 +51,9 @@ def parts():
     # passives envelope: electronics band (PCB y 4.6..29.5), full width, minus the module footprint
     ex, ey = E.pcb_to_dev(19.0, (4.6 + 29.5) / 2)
     comps = box(ex, ey, E.PCB_W - 0.2, 29.5 - 4.6, Z_BACK_PCB, 1.35).cut(box(mx, my, 15.7, 20.85, Z_BACK_PCB - 0.1, 2))
+    # TMP117 (U3, WSON 0.8 mm) and C20 (0603) behind PAD1 since the tab went: PCB x 17.7..24.1, y 95.5..98.5
+    tx, ty = E.pcb_to_dev(20.9, 97.0)
+    comps = comps.union(box(tx, ty, 6.4, 3.0, Z_BACK_PCB, 0.95))
     # piezo sounder: 20 mm disc (0.45 mm incl. adhesive) bonded to the plug's inner face, between the
     # module clamp posts and the battery; leads go to the BZ1 pads (PCB 25.3, 27.9)
     zx, zy = E.pcb_to_dev(19.0, 23.5)

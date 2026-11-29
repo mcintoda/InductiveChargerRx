@@ -32,7 +32,7 @@ MARGIN = 0.035                     # rasterisation slack
 LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
 VIA_COST = 25.0
 # autorouter-only keep-outs, board frame (x0, y0, x1, y1) per layer (see route.py constrain_dsn)
-BAND = (36.0, 101.5)
+BAND = (36.0, 92.0)        # ends at the top of PAD1 (abs. y 142): the TMP117 sits behind PAD1 since the tab went (2026-11-29)
 FRONT_BAND = (30.5, 101.5)
 KEEPOUTS = {pcbnew.F_Cu: [(-1, FRONT_BAND[0], 39, FRONT_BAND[1])],
             pcbnew.B_Cu: [(-1, BAND[0], 39, BAND[1])]}

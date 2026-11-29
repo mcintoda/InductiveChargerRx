@@ -105,7 +105,8 @@ lvl_result_t lvl_compute(lvl_cal_t *cal, const uint32_t raw[LVL_CH])
         float f = ratio_frac[k];
         if (k > 0 && r.frac[k - 1] < LVL_CHAIN_FRAC) f = 0;
         r.frac[k] = f;
-        level += f * LVL_PITCH_MM;
+        // PAD1 spans the top 8 mm of its 10 mm pitch slot (7 mm pad + fringe): map its fraction onto that span
+        level += k == 0 ? LVL_PAD1_OFFSET_MM + f * (LVL_PITCH_MM - LVL_PAD1_OFFSET_MM) : f * LVL_PITCH_MM;
     }
     r.frac[LVL_REF] = ref_frac;
     r.wet = r.raw_frac[0] >= 0.5f;
