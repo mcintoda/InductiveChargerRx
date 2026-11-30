@@ -30,7 +30,7 @@ makes alignment foolproof. Phones with Samsung Wireless PowerShare (Galaxy S10 a
 Google Pixel Battery Share (Pixel 5 to 9 series) can also charge brim back-to-back.
 
 ## Before ordering
-- **Battery:** marketplace cells vary. On arrival check thickness (≤ 4.4 mm), that a protection board sits under the tape, and polarity (red to J1 pin 1). Cut the connector off and solder the wires to J1, so the listing's connector model, size and polarity warnings don't apply, as long as red goes to pin 1. The case is sized for 25.5 × 36 × 4.3 mm, with room for +10 % swelling (see enclosure.md).
+- **Battery:** marketplace cells vary. On arrival check thickness (≤ 4.4 mm), that a protection board sits under the tape, and polarity (red to the square pad marked "+" under BATT). Cut the connector off and solder the wires to J1, so the listing's connector model, size and polarity warnings don't apply, as long as red goes to pin 1. The case is sized for 25.5 × 36 × 4.3 mm, with room for +10 % swelling (see enclosure.md).
 - **Screws:** McMaster 95893A165 (M2 x 6 mm, 18-8, Torx, thread-forming for plastic, pack of 50). They fit the case's existing M2 holes.
 - **O-ring:** nitrile (NBR) in the exact 82 mm ID × 1.5 mm size (85 mm OD; 80 mm also works, at ~7 % stretch). Check the cross-section in the listing: a 2 mm ring will not fit the groove. EPDM would be ideal but isn't sold in this size by these three suppliers; NBR is fine at bath temperatures. FKM (Tameson S26DT-X5) is the upgrade if you ever order elsewhere.
 - **Foam:** McMaster 86375K132 is the same type of open-cell urethane as PORON; confirm the 1/16" thickness on the product page.
