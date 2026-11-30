@@ -22,6 +22,7 @@ Infographic with every cross-section, drawn to scale: [`docs/curb-drain-sections
 | `stl/single-clip/curb_drain_grooves.stl` | One 30 mm clip, fabric-free capillary grooves (v4) |
 | `stl/single-clip/curb_drain_wick.stl` | One 30 mm clip that holds a 12 mm microfiber strip instead |
 | `stl/3ft-run/curb_run_{start,middle,end}.stl` | 914 mm (3 ft) run in three 304.8 mm sections joined by drop-in dovetails |
+| `stl/3ft-run-7x/curb_run_{start,middle,end}.stl` | The same 914 mm run in seven 130.6 mm sections (start, 5 × middle, end), for printers limited to 3 × 3 × 6 in (76 × 76 × 152 mm). Generated with `python3 ../../cad/curb_run.py 914.4 150`. |
 | `cad/curb_drain.scad` | Parametric OpenSCAD source for the single clip (`mode = "grooves"` or `"wick"`) |
 | `cad/curb_run.py` | Generator for the long run in sections (Python + manifold3d) |
 | `sim/` | Capillary flow simulation: groove cross-section solver, drain model, design comparison |
