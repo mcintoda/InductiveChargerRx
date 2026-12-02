@@ -8,6 +8,7 @@ and the two copies run together in one simulated world (`world.c`). Results and 
 ```
 make                    # ./sim         (the working tree's firmware)
 make before             # ./sim_before  (the firmware in git HEAD, for before/after)
+make SIM=sim_pat TAG=pat MODE=PATTERN   # ./sim_pat (pattern mode); experiments.py --sim sim_pat --window 8
 ./sim scenarios/game_from_sleep.txt out/game      # -> out/game.events.csv, out/game.log
 python3 experiments.py --tag after                # all bring-up and usability runs, summary on stdout
 python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.png

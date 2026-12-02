@@ -40,6 +40,7 @@ cd squeeze/firmware
 idf.py -B build-parent -D SDKCONFIG=build-parent/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.parent" set-target esp32c3 build
 idf.py -B build-child  -D SDKCONFIG=build-child/sdkconfig  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.child"  set-target esp32c3 build
 idf.py -B build-parent -p /dev/ttyACM0 flash monitor
+# pattern mode (send the whole sequence once you pause): add ;sdkconfig.pattern to SDKCONFIG_DEFAULTS
 # set the same "Pair secret" on both first: idf.py menuconfig -> Squeeze pair
 
 # main board (KiCad 7: apt install kicad kicad-footprints kicad-symbols)

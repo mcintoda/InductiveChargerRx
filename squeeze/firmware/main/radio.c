@@ -100,10 +100,21 @@ void radio_send(uint8_t type, uint8_t level, uint8_t flags)
 {
     if (!s_on)
         return;
-    uint8_t b[SQ_PKT_LEN];
+    uint8_t b[SQ_PKT_MAX];
     sq_msg_t m = { .type = type, .seq = ++s_seq, .level = level, .flags = flags };
-    sq_pack(b, s_pair, &m);
-    esp_now_send(BCAST, b, sizeof b); /* broadcast: no ACK, no retries; 50 Hz covers a lost frame */
+    size_t n = sq_pack(b, s_pair, &m);
+    esp_now_send(BCAST, b, n); /* broadcast: no ACK, no retries; 50 Hz covers a lost frame */
+}
+
+void radio_send_data(uint8_t type, uint8_t flags, const uint8_t *data, uint8_t len)
+{
+    if (!s_on)
+        return;
+    uint8_t b[SQ_PKT_MAX];
+    sq_msg_t m = { .type = type, .seq = ++s_seq, .flags = flags, .len = len <= SQ_MAX_DATA ? len : SQ_MAX_DATA };
+    memcpy(m.data, data, m.len);
+    size_t n = sq_pack(b, s_pair, &m);
+    esp_now_send(BCAST, b, n); /* no ACK: the caller repeats it */
 }
 
 bool radio_recv(sq_msg_t *m, int timeout_ms)

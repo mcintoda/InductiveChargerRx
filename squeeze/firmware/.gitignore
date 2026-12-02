@@ -4,3 +4,4 @@ sdkconfig.old
 test/test_logic
 build-parent/
 build-child/
+build-pattern/

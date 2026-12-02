@@ -54,7 +54,7 @@ typedef struct {
     int servo_en, asleep, lightsleep;
     double pulse_us, led[3];
     int radio_on, channel;
-    struct { int64_t t; int n; uint8_t b[64]; } rx[64];
+    struct { int64_t t; int n; uint8_t b[128]; } rx[64];
     int nrx;
     uint8_t ctrl_meas, bmp_cfg;
     int64_t conv_end;

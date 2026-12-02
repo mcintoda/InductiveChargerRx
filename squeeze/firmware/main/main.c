@@ -24,6 +24,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "grip.h"
+#include "pattern.h"
 #include "hw.h"
 #include "radio.h"
 #include "sdkconfig.h"
@@ -40,11 +41,22 @@ static const char *TAG = "squeeze";
 #define WAKE_PA_MIN      100.0f /* asleep: smallest rise that wakes (a 6-year-old's gentle squeeze is ~150+) */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
-#define FIFO_N           512    /* replay outbox / playback queue: 10 s at 50 Hz */
+#define FIFO_N           1024   /* replay outbox / playback queue: 20 s at 50 Hz */
 #define CONFIRM_LEVEL    0.5f   /* a squeeze this strong (0.5 s average) is sent at once; weaker ones when released */
 #define STRONG_LEVEL     0.6f   /* ...or this strong for STRONG_TICKS in a row (a pickup + tremor is not) */
 #define STRONG_TICKS     2
 #define GENTLE_MAX_S     1.5f   /* a gentle squeeze counts if released within this; longer = picked up */
+#if CONFIG_SQZ_MODE_PATTERN
+#define PATTERN_MODE     1      /* send whole patterns once finished (pattern.h), not the live level */
+#else
+#define PATTERN_MODE     0
+#endif
+#ifndef CONFIG_SQZ_PATTERN_END_MS
+#define CONFIG_SQZ_PATTERN_END_MS 1200
+#endif
+#define PATTERN_MIN_GAP_MS 180 /* pattern playback: a pause lasts at least this (plates fully back) */
+#define PATTERN_REPEATS  3      /* a pattern frame is sent this many times (no ACK); repeats are dropped by id */
+#define SENT_FLASH_MS    400    /* pattern mode: own colour blinks twice when a pattern is sent */
 #define MIN_SENT_LEVEL   0.25f  /* a squeeze is sent at least this strong */
 #define GENTLE_MIN_S     0.12f  /* ...and if it lasted this long (shorter: a tremor blip) */
 #define PARTNER_LOST_MS  3000   /* no heartbeat for this long = partner asleep / out of range */
@@ -203,6 +215,16 @@ static void session(woke_t woke, bool sensor_ok)
     int zero_run = 0;                /* playback: consecutive silent ticks played */
     bool had_level = false;          /* something real was sent this turn: its tail follows */
     float k_own = 400.0f;            /* Pa per mm of own-plate lift in this hand (learned while playing) */
+    /* pattern mode: the recogniser, the finished pattern waiting to go, and repeats of the partner's */
+    static pat_rec_t prec;
+    pat_rec_init(&prec, &(pat_cfg_t){ .end_gap_ms = CONFIG_SQZ_PATTERN_END_MS, .min_on_ms = 60, .max_ms = 15000 });
+    static pattern_t pending;
+    bool have_pending = false;
+    int pat_repeats = 0;
+    static uint8_t pat_id;           /* static: a fresh session never reuses the last id */
+    int rx_pat_id = -1;
+    int pat_frames = 0;              /* frames of a received pattern still in the playback queue */
+    uint32_t sent_until = 0;
 
     uint32_t t0 = now_ms();
     uint32_t last_activity = t0, last_hb = 0, last_vbat = 0, partner_seen = 0, last_frame = 0;
@@ -273,18 +295,35 @@ static void session(woke_t woke, bool sensor_ok)
             confirmed = false;
         } else if (grip.active && !confirmed && (strong_ticks >= STRONG_TICKS || grip.level_avg >= CONFIRM_LEVEL)) {
             confirmed = true;
-        } else if (was_active && !grip.active && !confirmed && staged.n &&
+        } else if (was_active && !grip.active && !confirmed && (staged.n || PATTERN_MODE) &&
                    grip.active_s >= GENTLE_MIN_S && grip.active_s <= GENTLE_MAX_S) {
             confirmed = true;   /* a gentle squeeze, released quickly: send it now, whoever has the turn */
-            while (staged.n)
-                fifo_push(&outq, fifo_pop(&staged));
-            fifo_push(&outq, 0);
-            turn_sent = true;
+            if (!PATTERN_MODE) {
+                while (staged.n)
+                    fifo_push(&outq, fifo_pop(&staged));
+                fifo_push(&outq, 0);
+                turn_sent = true;
+            }
         } else if (was_active && !grip.active && !confirmed) {
             staged.n = 0;       /* a weak, long rise and fall: picked up and put down */
         }
+        bool real = confirmed;   /* at the release tick: was the squeeze that just ended a real one? */
         if (!grip.active && !was_active)
             confirmed = false;
+#if PATTERN_MODE
+        /* recognise the whole pattern; a pickup or an unconfirmed weak grip is not part of it */
+        {
+            pattern_t done;
+            bool reject = grip.rezeroed || (was_active && !grip.active && !real);
+            if (pat_rec_update(&prec, grip.active, fmaxf(level, MIN_SENT_LEVEL), reject, now, &done)) {
+                pending = done;
+                have_pending = true;
+                pat_repeats = PATTERN_REPEATS;
+                pat_id++;
+                ESP_LOGI(TAG, "pattern of %d squeezes recognised", done.n);
+            }
+        }
+#endif
 
         /* --- the partner --- */
         sq_msg_t m;
@@ -299,6 +338,24 @@ static void session(woke_t woke, bool sensor_ok)
                 if (m.level)
                     last_activity = now;
                 break;
+            case SQ_PATTERN: {
+                uint8_t id;
+                pattern_t rp;
+                static uint8_t frames[FIFO_N];
+                if (!pat_decode(m.data, m.len, &id, &rp) || id == rx_pat_id)
+                    break;   /* a repeat of one already queued */
+                int nf = pat_render(&rp, TICK_MS, PATTERN_MIN_GAP_MS, frames,
+                                    FIFO_N - playq.n);
+                if (nf < 0)
+                    break;
+                rx_pat_id = id;
+                for (int k = 0; k < nf; k++)
+                    fifo_push(&playq, frames[k]);
+                pat_frames = playq.n;   /* play all of it at the real pace: no catching up */
+                last_frame = now;
+                last_activity = now;
+                break;
+            }
             case SQ_WAKE:
                 radio_send(SQ_AWAKE, 0, flags);
                 break;
@@ -321,7 +378,7 @@ static void session(woke_t woke, bool sensor_ok)
             int run = 0;
             while (run < playq.n && fifo_peek(&playq, run) == 0)
                 run++;
-            while (run > KEEP_GAP_TICKS && playq.n > run) {
+            while (pat_frames == 0 && run > KEEP_GAP_TICKS && playq.n > run) {
                 fifo_pop(&playq);
                 run--;
             }
@@ -330,8 +387,13 @@ static void session(woke_t woke, bool sensor_ok)
             remote_level = 0;
         else if (playq.n && fifo_peek(&playq, 0) && zero_run > 0 && zero_run < MIN_GAP_TICKS && had_level)
             remote_level = 0;   /* stretch a short pause; the queue catches up in the next long one */
-        else if (playq.n)
+        else if (playq.n) {
             remote_level = fifo_pop(&playq);
+            if (pat_frames > 0) {
+                pat_frames--;
+                last_frame = now;   /* a pattern's pauses are part of it, not a lost link */
+            }
+        }
         else if (now - last_frame > REMOTE_STALE_MS)
             remote_level = 0;
         if (remote_level) {
@@ -345,7 +407,7 @@ static void session(woke_t woke, bool sensor_ok)
         /* --- turn-taking --- */
         turn_out_t o = turn_update(&turn, grip.active, remote_active, shaper_busy(&shaper), now);
         /* send: our turn, or a squeeze that started during the partner's (duplex). Unconfirmed frames wait. */
-        if (o.send || (o.play && grip.active)) {
+        if (!PATTERN_MODE && (o.send || (o.play && grip.active))) {
             /* every squeeze arrives strong enough to feel (a gentle one, or one squeezed against the plates) */
             uint8_t v = (uint8_t)lroundf((grip.active ? fmaxf(level, MIN_SENT_LEVEL) : 0.0f) * 255.0f);
             if (confirmed) {
@@ -364,7 +426,24 @@ static void session(woke_t woke, bool sensor_ok)
         if (partner_awake)   /* live, or catching up on what was squeezed while the partner woke */
             for (int k = 0; k < CATCHUP_FRAMES && outq.n; k++)
                 radio_send(SQ_LEVEL, fifo_pop(&outq), flags);
-        if (outq.n && !partner_awake && !calling) {   /* a confirmed squeeze waits: wake the partner */
+#if PATTERN_MODE
+        if (partner_awake && have_pending) {   /* the finished pattern, a few times (repeats are dropped) */
+            uint8_t buf[SQ_MAX_DATA];
+            size_t n = pat_encode(&pending, pat_id, buf, sizeof buf);
+            if (n)
+                radio_send_data(SQ_PATTERN, flags, buf, (uint8_t)n);
+            if (--pat_repeats <= 0 || !n) {
+                have_pending = false;
+                sent_until = now + SENT_FLASH_MS;
+            }
+        }
+        /* start waking the partner at the first real squeeze, so it is awake when the pattern is finished */
+        bool waiting = have_pending || (prec.recording && (prec.p.n || confirmed));
+#else
+        bool waiting = false;
+        (void)pending; (void)have_pending; (void)pat_repeats; (void)pat_id; (void)real;
+#endif
+        if ((outq.n || waiting) && !partner_awake && !calling) {   /* a confirmed squeeze waits: wake the partner */
             calling = true; /* partner asleep: wake it (the squeeze waits in the outbox) */
             call_start = now;
         }
@@ -375,6 +454,7 @@ static void session(woke_t woke, bool sensor_ok)
                 if (!partner_awake) {
                     unreached_until = now + UNREACHED_MS;   /* tell the holder: nobody answered */
                     outq.n = 0;
+                    have_pending = false;
                 }
             }
         }
@@ -397,6 +477,10 @@ static void session(woke_t woke, bool sensor_ok)
             led_rgb(COLOR_PARTNER, 0.25f + 0.75f * remote_level / 255.0f);
         else if (o.send && grip.active)
             led_rgb(COLOR_SELF, 0.20f + 0.60f * level);
+        else if ((int32_t)(sent_until - now) > 0)
+            led_rgb(COLOR_SELF, (((sent_until - now) / 100) & 1) ? 0.7f : 0.0f);   /* pattern sent: 2 blinks */
+        else if (PATTERN_MODE && prec.recording)
+            led_rgb(COLOR_SELF, 0.10f);   /* still listening to the pattern: it goes when you pause */
         else if ((int32_t)(unreached_until - now) > 0)
             led_rgb(COLOR_SELF, ((now / 150) & 1) ? 0.6f : 0.0f);
         else if (calling)

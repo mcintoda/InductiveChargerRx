@@ -82,6 +82,11 @@ button {
 }
 button.ghost { background: transparent; color: var(--fg); }
 button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.modes { display: inline-flex; border: 2px solid var(--fg); border-radius: 999px; padding: 3px; gap: 2px; }
+.modes input { position: absolute; opacity: 0; pointer-events: none; }
+.modes label { font-family: var(--display); font-weight: 600; font-size: 0.98rem; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--fg); }
+.modes input:checked + label { background: var(--fg); color: var(--bg); }
+.modes input:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 1px; }
 label.toggle { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 0.95rem; cursor: pointer; }
 .caption { text-align: center; font-family: var(--display); font-size: 1.15rem; min-height: 1.6em; }
 .track-wrap { display: flex; flex-direction: column; gap: 6px; }
@@ -121,6 +126,9 @@ canvas#track { width: 100%; height: 92px; display: block; }
 .d-nobody::after { --c: var(--orange); animation: blink3 2.4s steps(1) infinite; }
 .d-invite::after { --c: var(--blue); animation: breathe 2.5s ease-in-out infinite; }
 .d-charge { --c: var(--green); --a: 0.35; }
+.d-listen { --c: var(--orange); --a: 0.3; }
+.d-sent::after { --c: var(--orange); animation: blink2 2s steps(1) infinite; }
+@keyframes blink2 { 0%, 10% { opacity: 0.9; } 5%, 15%, 100% { opacity: 0; } }
 .d-low::after { --c: var(--red); animation: flash 2s steps(1) infinite; }
 .d-sleep { --c: transparent; }
 @keyframes breathe { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
@@ -169,6 +177,10 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       </div>
       <div class="caption" id="caption">Press and hold a pebble. Watch the other one.</div>
       <div class="controls">
+        <div class="modes" role="radiogroup" aria-label="What a squeeze sends">
+          <input type="radio" name="mode" id="mode-live" value="live" checked><label for="mode-live">Live</label>
+          <input type="radio" name="mode" id="mode-pattern" value="pattern"><label for="mode-pattern">Whole pattern</label>
+        </div>
         <button id="demo" type="button">Watch a game</button>
         <label class="toggle"><input type="checkbox" id="hands" checked> Show hands</label>
       </div>
@@ -224,6 +236,8 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       <div class="light"><span class="dot d-nobody"></span><p>Three quick orange blinks: nobody answered. Too far away?</p></div>
       <div class="light"><span class="dot d-invite"></span><p>Blue breathing slowly: they squeezed you. Squeeze back!</p></div>
       <div class="light"><span class="dot d-sleep"></span><p>Dark: sleeping. A squeeze wakes it up. Just picking it up doesn't.</p></div>
+      <div class="light"><span class="dot d-listen"></span><p>Whole-pattern mode, dim orange: still listening. Pause to send.</p></div>
+      <div class="light"><span class="dot d-sent"></span><p>Whole-pattern mode, two orange blinks: sent!</p></div>
       <div class="light"><span class="dot d-charge"></span><p>A little green: charging on its pad.</p></div>
       <div class="light"><span class="dot d-low"></span><p>A red blink: tired. Put it on the pad.</p></div>
     </div>
@@ -261,6 +275,46 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     blue:   { key: "blue",   partner: "orange", fullDeg: 90, user: false, demo: false, level: 0, hist: [], recv: 0, swell: 0, holdS: 0 },
     orange: { key: "orange", partner: "blue",   fullDeg: 65, user: false, demo: false, level: 0, hist: [], recv: 0, swell: 0, holdS: 0 },
   };
+
+  /* ---------- whole-pattern mode: recognise the sequence, send it after a 1.2 s pause (firmware pattern.c) ---------- */
+  let mode = "live";
+  const END_GAP = 1.2, MIN_ON = 0.06, MIN_GAP = 0.18, EASE = 0.08;
+  for (const u of Object.values(U)) { u.rec = { recording: false, inSq: false, start: 0, lastEnd: 0, segs: [] }; u.incoming = null; u.sentUntil = 0; }
+  function resetPatterns() { for (const u of Object.values(U)) { u.rec.recording = u.rec.inSq = false; u.rec.segs = []; u.incoming = null; u.sentUntil = 0; } }
+  function record(u, now) {
+    const r = u.rec, active = u.level > 0.5;
+    if (active && !r.inSq) {
+      r.inSq = true; r.start = now;
+      if (!r.recording) { r.recording = true; r.segs = []; }
+    } else if (!active && r.inSq) {
+      r.inSq = false;
+      const on = now - r.start;
+      if (on >= MIN_ON) {
+        if (r.segs.length) r.segs[r.segs.length - 1].gap = r.start - r.lastEnd;
+        r.segs.push({ on, gap: 0 }); r.lastEnd = now;
+      } else if (!r.segs.length) r.recording = false;
+    }
+    if (r.recording && !r.inSq && r.segs.length && now - r.lastEnd >= END_GAP) {
+      U[u.partner].incoming = { t0: now + 0.05, segs: r.segs.slice() };
+      r.recording = false; u.sentUntil = now + 0.4;
+    }
+  }
+  function playAt(u, now) {
+    const inc = u.incoming;
+    if (!inc) return 0;
+    let t = now - inc.t0;
+    if (t < 0) return 0;
+    for (let i = 0; i < inc.segs.length; i++) {
+      const sg = inc.segs[i];
+      if (t < sg.on) { const left = sg.on - t; return left > EASE ? 1 : Math.max(0.06, left / EASE); }
+      t -= sg.on;
+      const gap = i < inc.segs.length - 1 ? Math.max(sg.gap, MIN_GAP) : 0.1;
+      if (t < gap) return 0;
+      t -= gap;
+    }
+    u.incoming = null;
+    return 0;
+  }
   const camLift = (deg) => { const t = deg * Math.PI / 180; return Math.sqrt(25 * Math.cos(t) ** 2 + 64 * Math.sin(t) ** 2); };
   for (const u of Object.values(U)) u.travelMm = camLift(u.fullDeg) - 5;   // 3.0 mm and ~2.5 mm
 
@@ -336,9 +390,11 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
   new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   function led(u) {
-    const p = U[u.partner];
+    const p = U[u.partner], now = performance.now() / 1000;
     if (u.recv > 0.05) return { c: css[p.key], b: 0.35 + 0.65 * u.recv };
     if (u.level > 0.05) return { c: css[u.key], b: 0.3 + 0.7 * u.level };
+    if (u.sentUntil > now) return { c: css[u.key], b: Math.floor((u.sentUntil - now) / 0.1) % 2 ? 0.75 : 0 };
+    if (mode === "pattern" && u.rec.recording) return { c: css[u.key], b: 0.22 };
     return { c: css[p.key], b: 0.12 };
   }
 
@@ -370,7 +426,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
 
   function drawAir(now) {
     for (const k of ["blue", "orange"]) {
-      const lv = U[k].level;
+      const lv = mode === "live" ? U[k].level : (U[k].sentUntil > now ? 1 : 0);
       dots[k].forEach((c, i) => {
         if (lv < 0.05) { c.setAttribute("opacity", 0); return; }
         let ph = ((now * 1.6) + i / 5) % 1;
@@ -508,11 +564,15 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     const b1 = [[0.3, 0.3], [0.3, 0.3], [0.8, 0]], b2 = [[0.2, 0.2], [0.2, 0.2], [0.2, 0.45], [0.7, 0]];
     const plan = [], cap = [];
     const add = (unit, spec, t0, text) => { const p = pattern(spec, t0); p.forEach(([s, d]) => plan.push({ unit, s, d })); cap.push([t0 - 0.05, text]); const last = p[p.length - 1]; return last[0] + last[1]; };
-    let t = 0.6;
-    t = add("blue", b1, t, () => `${names.blue} squeezes a pattern: short, short, long.`);
-    t = add("orange", b1.map(([d, g]) => [d * 1.08, g * 0.95]), t + 1.3, () => `${names.orange} felt it, and squeezes it back.`);
-    t = add("blue", b2, t + 1.6, () => `Now change it up a bit: quick, quick, quick, long.`);
-    t = add("orange", b2.map(([d, g]) => [d * 0.92, g * 1.1]), t + 1.3, () => `${names.orange} copies it.`);
+    // live: the reply starts soon after; whole pattern: after the pause, the playback, and a moment to think
+    const wait = (start, end, think) => mode === "live" ? think : END_GAP + (end - start) + 0.9;
+    let t = 0.6, s0;
+    t = add("blue", b1, s0 = t, () => mode === "live" ? `${names.blue} squeezes a pattern: short, short, long.`
+      : `${names.blue} squeezes a pattern, short, short, long, then pauses to send it.`);
+    t = add("orange", b1.map(([d, g]) => [d * 1.08, g * 0.95]), s0 = t + wait(s0, t, 1.3), () => `${names.orange} felt it, and squeezes it back.`);
+    t = add("blue", b2, s0 = t + wait(s0, t, 1.6), () => `Now change it up a bit: quick, quick, quick, long.`);
+    t = add("orange", b2.map(([d, g]) => [d * 0.92, g * 1.1]), s0 = t + wait(s0, t, 1.3), () => `${names.orange} copies it.`);
+    if (mode === "pattern") t += END_GAP + (t - s0) + 0.3;
     cap.push([t + 1.2, () => "Your turn! Press and hold a pebble."]);
     demo = { t0: performance.now() / 1000, plan, cap, end: t + 1.3 };
     $("demo").textContent = "Stop";
@@ -525,6 +585,13 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
   $("demo").addEventListener("click", () => demo ? stopDemo("Press and hold a pebble. Watch the other one.") : startDemo());
   let poke = 0;
   $("poke").addEventListener("click", () => { if (demo) stopDemo(); poke = performance.now() / 1000 + 1.4; });
+  const modeText = {
+    live: "Live: the other pebble squeezes while you squeeze.",
+    pattern: "Whole pattern: squeeze your pattern, then pause. The other pebble plays all of it.",
+  };
+  for (const id of ["mode-live", "mode-pattern"]) $(id).addEventListener("change", (e) => {
+    mode = e.target.value; if (demo) stopDemo(); resetPatterns(); caption.textContent = modeText[mode];
+  });
   $("hands").addEventListener("change", (e) => { for (const k in P) P[k].hand.style.display = e.target.checked ? "" : "none"; });
 
   function runDemo(now) {
@@ -546,11 +613,12 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       const pressed = u.user || u.demo || (u.key === "blue" && now < poke);
       u.level += ((pressed ? 1 : 0) - u.level) * Math.min(1, dt / 0.06);
       if (u.level < 0.004) u.level = 0;
+      if (mode === "pattern") record(u, now);
       u.hist.push({ t: now, v: u.level });
       while (u.hist.length && u.hist[0].t < now - 1.5) u.hist.shift();
     }
     for (const u of Object.values(U)) {
-      let target = levelAt(U[u.partner], now - LATENCY);
+      let target = mode === "live" ? levelAt(U[u.partner], now - LATENCY) : playAt(u, now);
       if (target < 0.05) target = 0;
       if (target > 0) u.holdS += dt; else u.holdS = 0;
       if (u.holdS > LET_GO_S) target = 0;
@@ -566,6 +634,8 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
         u.level > 0.05 && u.recv > 0.05 ? "Both squeezing!" :
         u.level > 0.05 ? `Squeezing ${names[p.key]}` :
         u.swell > 0.05 ? (u.holdS > HOLD_S ? "Long hug… easing off" : `${names[p.key]} squeezes you`) :
+        u.sentUntil > now - 0.6 ? "Sent!" :
+        mode === "pattern" && u.rec.recording ? "Listening… pause to send" :
         "Press and hold me";
     }
     if (!reduce || U.blue.level || U.orange.level) drawAir(now);

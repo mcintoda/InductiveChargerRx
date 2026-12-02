@@ -6,6 +6,7 @@
 
 #include "bmp280_comp.h"
 #include "grip.h"
+#include "pattern.h"
 #include "proto.h"
 #include "shaper.h"
 #include "turn.h"
@@ -234,26 +235,35 @@ static void test_proto(void)
     CHECK(sq_pair_id("") == 2166136261u);
     CHECK(sq_pair_id("a") == 0xe40c292cu); /* FNV-1a reference value */
 
-    uint8_t b[SQ_PKT_LEN];
+    uint8_t b[SQ_PKT_MAX];
     sq_msg_t m = { .type = SQ_LEVEL, .seq = 0xBEEF, .level = 200, .flags = SQ_FLAG_CHARGING }, r;
     CHECK(sq_pack(b, id, &m) == SQ_PKT_LEN);
-    CHECK(sq_unpack(b, sizeof b, id, &r));
+    CHECK(sq_unpack(b, SQ_PKT_LEN, id, &r));
     CHECK(r.type == SQ_LEVEL && r.seq == 0xBEEF && r.level == 200 && r.flags == SQ_FLAG_CHARGING);
 
-    CHECK(!sq_unpack(b, sizeof b, id + 1, &r)); /* another pair */
-    CHECK(!sq_unpack(b, sizeof b - 1, id, &r)); /* short */
+    CHECK(!sq_unpack(b, SQ_PKT_LEN, id + 1, &r)); /* another pair */
+    CHECK(!sq_unpack(b, SQ_PKT_LEN - 1, id, &r)); /* short */
+    CHECK(!sq_unpack(b, SQ_PKT_LEN + 4, id, &r)); /* a LEVEL frame never carries a payload */
     uint8_t x[SQ_PKT_LEN];
-    memcpy(x, b, sizeof b);
+    memcpy(x, b, sizeof x);
     x[0] = 'X';
     CHECK(!sq_unpack(x, sizeof x, id, &r));
-    memcpy(x, b, sizeof b);
+    memcpy(x, b, sizeof x);
     x[2] = 2;
     CHECK(!sq_unpack(x, sizeof x, id, &r)); /* future version */
-    memcpy(x, b, sizeof b);
+    memcpy(x, b, sizeof x);
     x[3] = 0;
     CHECK(!sq_unpack(x, sizeof x, id, &r));
     x[3] = 6;
-    CHECK(!sq_unpack(x, sizeof x, id, &r));
+    CHECK(!sq_unpack(x, sizeof x, id, &r)); /* PATTERN without its payload */
+    x[3] = 7;
+    CHECK(!sq_unpack(x, sizeof x, id, &r)); /* unknown type */
+
+    /* a PATTERN frame round trip */
+    sq_msg_t pm = { .type = SQ_PATTERN, .seq = 7, .len = 6, .data = { 9, 1, 50, 0, 10, 200 } };
+    size_t pn = sq_pack(b, id, &pm);
+    CHECK(pn == SQ_PKT_LEN + 6);
+    CHECK(sq_unpack(b, pn, id, &r) && r.type == SQ_PATTERN && r.len == 6 && r.data[0] == 9 && r.data[5] == 200);
 
     CHECK(sq_seq_accept(11, 10));
     CHECK(!sq_seq_accept(10, 10)); /* duplicate */
@@ -277,6 +287,79 @@ static void test_bmp280(void)
     NEAR(p, 100653.27, 0.05);
 }
 
+/* feed the recogniser a squeeze plan: {start_ms, dur_ms} at 20 ms ticks, level 0.8 */
+static int run_plan(pat_rec_t *r, const int (*plan)[2], int n, int until_ms, pattern_t *out, int *done_at)
+{
+    int got = 0;
+    for (int t = 0; t <= until_ms; t += 20) {
+        bool on = false;
+        for (int i = 0; i < n; i++)
+            on |= t >= plan[i][0] && t < plan[i][0] + plan[i][1];
+        if (pat_rec_update(r, on, 0.8f, false, (uint32_t)t, out)) {
+            got++;
+            *done_at = t;
+        }
+    }
+    return got;
+}
+
+static void test_pattern(void)
+{
+    pat_cfg_t cfg = { .end_gap_ms = 1200, .min_on_ms = 60, .max_ms = 15000 };
+    pat_rec_t r;
+    pattern_t p;
+    int at = 0;
+
+    /* short, short, long: one pattern, sent 1.2 s after the last squeeze ends */
+    static const int ssl[][2] = { { 1000, 300 }, { 1600, 300 }, { 2200, 800 } };
+    pat_rec_init(&r, &cfg);
+    CHECK(run_plan(&r, ssl, 3, 6000, &p, &at) == 1);
+    CHECK(p.n == 3 && at == 3000 + 1200);
+    CHECK(p.s[0].on_ms == 300 && p.s[0].gap_ms == 300 && p.s[2].on_ms == 800 && p.s[2].gap_ms == 0);
+    CHECK(p.s[1].level == 204);
+
+    /* a pause shorter than end_gap keeps the pattern together; a longer one splits it */
+    static const int two[][2] = { { 0, 200 }, { 1300, 200 }, { 4000, 200 } };
+    pat_rec_init(&r, &cfg);
+    CHECK(run_plan(&r, two, 3, 8000, &p, &at) == 2);
+    CHECK(p.n == 1 && at == 4200 + 1200);
+
+    /* a 40 ms twitch is not a squeeze, and on its own not a pattern */
+    static const int tw[][2] = { { 0, 40 } };
+    pat_rec_init(&r, &cfg);
+    CHECK(run_plan(&r, tw, 1, 3000, &p, &at) == 0 && !r.recording);
+
+    /* a rejected squeeze (a pickup) is dropped, the rest of the pattern stays */
+    pat_rec_init(&r, &cfg);
+    pattern_t q;
+    bool done = false;
+    for (int t = 0; t <= 5000 && !done; t += 20) {
+        bool on = (t >= 0 && t < 300) || (t >= 600 && t < 2000);
+        bool reject = t == 2000;   /* the second one ends as "not real" */
+        done = pat_rec_update(&r, on, 0.5f, reject, (uint32_t)t, &q);
+    }
+    CHECK(done && q.n == 1 && q.s[0].on_ms == 300);
+
+    /* encode / decode / render */
+    uint8_t buf[SQ_MAX_DATA], id;
+    size_t n = pat_encode(&q, 42, buf, sizeof buf);
+    pattern_t d;
+    CHECK(n == 6 && pat_decode(buf, n, &id, &d) && id == 42 && d.n == 1);
+    pattern_t full = { .n = PAT_MAX };
+    for (int i = 0; i < PAT_MAX; i++)
+        full.s[i] = (pat_sq_t){ .on_ms = 250, .gap_ms = 40, .level = 128 };
+    n = pat_encode(&full, 1, buf, sizeof buf);
+    CHECK(n == 2 + 4 * PAT_MAX && n <= SQ_MAX_DATA);
+    CHECK(pat_decode(buf, n, &id, &d) && d.n == PAT_MAX && d.s[3].on_ms == 250 && d.s[3].gap_ms == 40);
+    CHECK(!pat_decode(buf, n - 1, &id, &d));
+    uint8_t fr[2000];
+    pattern_t two_sq = { .n = 2, .s = { { 200, 40, 255 }, { 100, 0, 100 } } };
+    int nf = pat_render(&two_sq, 20, 120, fr, sizeof fr);
+    CHECK(nf == 10 + 6 + 5 + 5);   /* 200 ms on, the 40 ms pause stretched to 120 ms, 100 ms on, tail */
+    CHECK(fr[0] == 255 && fr[5] == 255 && fr[6] < 255 && fr[9] > 0 && fr[9] < 100 && fr[10] == 0 && fr[15] == 0 && fr[16] == 100 && fr[25] == 0);
+    CHECK(pat_render(&two_sq, 20, 120, fr, 10) == -1);
+}
+
 int main(void)
 {
     test_bmp280();
@@ -284,6 +367,7 @@ int main(void)
     test_shaper();
     test_turn();
     test_proto();
+    test_pattern();
     if (fails) {
         printf("%d check(s) failed\n", fails);
         return 1;

@@ -142,3 +142,38 @@ cd squeeze/firmware
 idf.py -B build-parent -D SDKCONFIG=build-parent/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.parent" set-target esp32c3 build
 idf.py -B build-child  -D SDKCONFIG=build-child/sdkconfig  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.child"  set-target esp32c3 build
 ```
+
+---
+
+## 5. Pattern mode
+
+A second mode, `SQZ_MODE_PATTERN`, *recognises* a whole sequence of squeezes before anything is sent: it waits
+for a 1.2 s pause, then sends the complete pattern in one frame (design.md section 7). The same usability runs,
+on a bench built with the pattern mode (`make SIM=sim_pat TAG=pat MODE=PATTERN`, then
+`python3 experiments.py --sim sim_pat --window 8`). The new rhythm measure compares, for each squeeze delivered,
+how long it was felt with how long it was made, and the pauses between them (median error).
+
+| Run | Live mode | Pattern mode |
+|---|---|---|
+| **U1** the game, 5 seeds | 9/9 and 9/9; felt 155–180 ms after each squeeze; length error 45–65 ms, pause error 0–10 ms | **9/9 and 9/9**; felt **3.0–3.3 s** after the first squeeze (the pattern, then the 1.2 s pause); length error **20–45 ms**, pause error 0–13 ms |
+| **U2** child starts, both asleep | 6/6 | 6/6, as two complete patterns |
+| **U5** overlap | 2/2 and 2/2 | 2/2 and 2/2 |
+| **U9** gentle 2–10 N | all | all |
+| **U10** 6 s hug | felt 6.05 s | felt 6.03 s |
+| **U11** held 1 h | 0 calls | 0 calls |
+| **U12** messy child | 9/9 and 9/9, 0 pickup calls | 9/9 and 9/9, 0 pickup calls |
+| **U13** tidy up | 0 calls | 0 calls |
+| **U8** battery | 6.2 days | 6.2 days |
+
+Two problems found and fixed on the way:
+- The first build played each squeeze as a flat step at its peak. The plates need ~0.1 s to return from full, so
+  every squeeze felt **~125 ms too long**. The child's three quick squeezes, 0.15 s apart, were felt as **one long
+  squeeze** (7/9 in two seeds). Fix: ease off over the last 80 ms of each squeeze, and keep every pause at least
+  180 ms. Now 9/9 everywhere, and lengths come out closer than in live mode.
+- The release check for a gentle squeeze looked for queued live frames, which pattern mode never queues, so gentle
+  squeezes were thrown away. It now applies in both modes.
+
+**Which to use:** live feels like holding hands, immediate and with every swell of the squeeze. Pattern gives
+clean turns: the partner always gets a whole pattern, and a child who pauses to think mid-pattern (up to 1.2 s)
+doesn't split it. Each unit has its own setting, so the parent's unit could be live and the child's pattern.
+

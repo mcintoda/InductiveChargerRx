@@ -78,6 +78,27 @@ menu "Squeeze pair"
         int "After a session, keep the fast listen period (SQZ_SLEEP_PERIOD_MS) this long (s)"
         default 600
 
+    choice SQZ_MODE
+        prompt "What a squeeze sends"
+        default SQZ_MODE_LIVE
+        help
+            Live: the squeeze level goes over 50 times a second while you squeeze, and the partner feels it
+            about 0.2 s later. Pattern: the unit collects the whole sequence of squeezes and sends it once you
+            pause (SQZ_PATTERN_END_MS); the partner then feels the complete pattern with the same rhythm.
+            A unit plays whatever it receives, so the two units may use different modes.
+
+        config SQZ_MODE_LIVE
+            bool "Live: each squeeze as it happens"
+        config SQZ_MODE_PATTERN
+            bool "Pattern: the whole sequence, once it is finished"
+    endchoice
+
+    config SQZ_PATTERN_END_MS
+        int "Pattern mode: a pause this long (ms) ends the pattern"
+        depends on SQZ_MODE_PATTERN
+        default 1200
+        range 600 3000
+
     config SQZ_DUPLEX
         bool "Detect a squeeze that starts while the partner's is playing (own-plate pressure compensated)"
         default y

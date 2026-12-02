@@ -60,7 +60,29 @@ def held_ok(scn, unit, t):
     return True
 
 
-def delivery(ev, scn, frm, to, window=4.0):
+WINDOW = 4.0   # s from a squeeze to its felt start (pattern mode: --window 8, it waits for the whole pattern)
+
+
+def fidelity(ev, scn, frm, to):
+    """Rhythm as felt vs as squeezed: median |felt duration - squeeze duration| and |felt gap - squeezed gap|
+    (consecutive squeezes < 3 s apart), in ms."""
+    felt = intervals(ev, to, "felt_start", "felt_end")
+    used, pairs = set(), []
+    for (t, dur, f) in planned(ev, frm):
+        if not held_ok(scn, frm, t):
+            continue
+        hit = next((i for i, (a, b) in enumerate(felt) if i not in used and t - 0.05 <= a <= t + WINDOW), None)
+        if hit is not None:
+            used.add(hit)
+            pairs.append((t, dur, felt[hit]))
+    d = [abs((b - a) - dur) for _, dur, (a, b) in pairs]
+    g = [abs((p2[2][0] - p1[2][0]) - (p2[0] - p1[0])) for p1, p2 in zip(pairs, pairs[1:]) if p2[0] - p1[0] < 3]
+    med = lambda x: round(1000 * statistics.median(x)) if x else None
+    return {"dur_err_ms": med(d), "gap_err_ms": med(g)}
+
+
+def delivery(ev, scn, frm, to, window=None):
+    window = WINDOW if window is None else window
     """For each planned squeeze of `frm` (while held), the first felt_start on `to` within the window."""
     felt = intervals(ev, to, "felt_start", "felt_end")
     used, res = set(), []
@@ -148,7 +170,9 @@ def exp_usability(outdir, R, seeds=5):
         scn = scenario("game_from_sleep") + f"\nseed {s + 1}\n"
         ev, _, _ = run(scn, f"game_{s}", outdir)
         ab, ba = delivery(ev, scn, "A", "B"), delivery(ev, scn, "B", "A")
+        fa, fb = fidelity(ev, scn, "A", "B"), fidelity(ev, scn, "B", "A")
         rows.append({"parent_to_child": ab, "child_to_parent": ba,
+                     "rhythm_err_ms(dur/gap)": f"{fa['dur_err_ms']}/{fa['gap_err_ms']} and {fb['dur_err_ms']}/{fb['gap_err_ms']}",
                      "patterns_sent": len([r for r in ev if r[2] == "pattern_sent"]),
                      "replies": len([r for r in ev if r[2] == "reply_planned"])})
     R["U1_game"] = rows
@@ -264,10 +288,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="run")
     ap.add_argument("--only", choices=["bringup", "usability"])
-    ap.add_argument("--sim", default="sim", help="sim (working tree) or sim_before (git HEAD)")
+    ap.add_argument("--sim", default="sim", help="sim (working tree), sim_before (git HEAD) or sim_pat (pattern mode)")
+    ap.add_argument("--window", type=float, default=4.0, help="s from a squeeze to its felt start (pattern mode: 8)")
     a = ap.parse_args()
-    global SIM
-    SIM = a.sim
+    global SIM, WINDOW
+    SIM, WINDOW = a.sim, a.window
     outdir = os.path.join(HERE, "out", a.tag)
     os.makedirs(outdir, exist_ok=True)
     R = {}

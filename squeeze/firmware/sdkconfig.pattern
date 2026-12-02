@@ -1,0 +1,4 @@
+# overlay: pattern mode (send the whole sequence once you pause). Add after sdkconfig.parent/child:
+#   -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.child;sdkconfig.pattern"
+CONFIG_SQZ_MODE_PATTERN=y
+CONFIG_SQZ_PATTERN_END_MS=1200

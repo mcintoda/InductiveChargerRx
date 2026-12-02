@@ -230,6 +230,18 @@ Why turn-taking: passing back and forth is the game, and while a unit talks it d
 (they wait in the queue and play when it stops, so nothing is lost). Overlap: a squeeze made while the partner's
 plays is separated from the plates' own push (duplex) and arrives after it, 0.5–0.7 s later in simulation.
 
+**Two modes** (`SQZ_MODE`, per unit; a unit plays whatever it receives, so the two can differ):
+- **Live** (default): the level streams at 50 Hz while you squeeze, felt ~0.2 s later, with all its ups and downs.
+- **Pattern** (`sdkconfig.pattern`): the unit first *recognises* the whole sequence (`pattern.c`). It notes each
+  squeeze's length and strength and the pause after it. A pause of `SQZ_PATTERN_END_MS` (1.2 s) ends the pattern;
+  so do 16 squeezes or 15 s. Twitches under 60 ms and rejected grips (pickups, a weak grip held too long) are left
+  out. The finished pattern goes in one `SQ_PATTERN` frame (4 bytes per squeeze, sent 3 times; repeats are dropped
+  by id). The partner plays it back with the same rhythm: each squeeze eases off over its last 80 ms (the plates'
+  return time), and each pause lasts at least 180 ms, so quick squeezes never merge. While you squeeze, your own
+  colour stays dimly lit until you pause ("still listening"), then blinks twice ("sent"). The partner is woken at the
+  first real squeeze, so it is ready when the pattern is finished. The cost: the partner feels your pattern only
+  once you have finished it, about 1.2 s plus the pattern's own length after your first squeeze.
+
 **USB attached at power-on:** a self-test runs first and logs PASS/FAIL. It checks the battery voltage and the
 charger state, reads the pressure (70–110 kPa expected), shows the LED red, green and blue, and sweeps the servo
 from rest to full and back (section 9). While USB is attached the unit never dozes.
@@ -251,6 +263,8 @@ channel, which turned orange into red and made the faint states invisible.
 | Partner's colour, faint | Connected, nobody squeezing |
 | Short red flash every 4 s (over the faint partner glow) | The other unit's battery is low |
 | Off | Dozing |
+| Own colour, dim and steady (pattern mode) | Still listening to your pattern: pause to send it |
+| Own colour, 2 quick blinks (pattern mode) | Pattern sent |
 | Faint green | Charging |
 | Short red blink every 2 s | This unit's battery is low |
 
