@@ -1,0 +1,583 @@
+<title>Squeeze Pebbles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: a bedtime-story page. One big interactive stage (two pebbles, the air between), then the inside, then the lights. */
+:root {
+  --bg: #f2f0fa;
+  --card: #ffffff;
+  --fg: #27224d;
+  --muted: #615c86;
+  --line: #dcd8ee;
+  --blue: #0080ff;
+  --orange: #ff8000;
+  --blue-skin: #cfe3ff;
+  --orange-skin: #ffe0c4;
+  --base: #c9c6d6;
+  --hand: #efc6a4;
+  --hand-line: #c99a78;
+  --air: #eef4ff;
+  --metal: #8f8aa8;
+  --red: #ff2d3a;
+  --green: #22c55e;
+  --dot-off: #d9d6e6;
+  --display: "Fredoka", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15132b; --card: #201d3d; --fg: #eceaf8; --muted: #a8a3cc; --line: #36315e;
+    --blue-skin: #a9c9f2; --orange-skin: #f2c9a2; --base: #6d6890; --hand: #d9ad8a; --hand-line: #a97c5c;
+    --air: #262350; --metal: #8a85ad; --dot-off: #3a3562; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15132b; --card: #201d3d; --fg: #eceaf8; --muted: #a8a3cc; --line: #36315e;
+  --blue-skin: #a9c9f2; --orange-skin: #f2c9a2; --base: #6d6890; --hand: #d9ad8a; --hand-line: #a97c5c;
+  --air: #262350; --metal: #8a85ad; --dot-off: #3a3562; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 700; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 600; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; max-width: 62ch; }
+.lede { font-size: 1.2rem; color: var(--muted); }
+.b { color: var(--blue); } .o { color: var(--orange); }
+header { display: flex; flex-direction: column; gap: 10px; }
+section { display: flex; flex-direction: column; gap: 18px; }
+
+/* stage */
+.stage {
+  background: var(--card); border: 1px solid var(--line); border-radius: 28px;
+  padding: 22px clamp(12px, 3vw, 32px) 18px; display: flex; flex-direction: column; gap: 14px;
+}
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(36px, 0.45fr) minmax(0, 1fr); align-items: center; }
+.unit { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.pebble {
+  width: 100%; max-width: 250px; height: auto; display: block; cursor: pointer; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  border-radius: 24px; outline: none;
+}
+.pebble:focus-visible { box-shadow: 0 0 0 3px var(--fg); }
+.name {
+  font-family: var(--display); font-size: 1.25rem; font-weight: 600; text-align: center; width: 100%; max-width: 200px;
+  border: 1px dashed transparent; border-radius: 10px; background: transparent; color: inherit; padding: 2px 6px;
+}
+.name:hover, .name:focus { border-color: var(--line); outline: none; }
+.status { font-size: 0.95rem; color: var(--muted); min-height: 1.6em; text-align: center; }
+.air { width: 100%; height: auto; overflow: visible; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; }
+button {
+  font-family: var(--display); font-size: 1.05rem; font-weight: 600; border-radius: 999px; padding: 10px 20px;
+  border: 2px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer;
+}
+button.ghost { background: transparent; color: var(--fg); }
+button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+label.toggle { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 0.95rem; cursor: pointer; }
+.caption { text-align: center; font-family: var(--display); font-size: 1.15rem; min-height: 1.6em; }
+.track-wrap { display: flex; flex-direction: column; gap: 6px; }
+canvas#track { width: 100%; height: 92px; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); justify-content: center; }
+.sw { display: inline-block; width: 22px; height: 10px; border-radius: 6px; vertical-align: middle; margin-right: 6px; }
+.note { font-size: 0.85rem; color: var(--muted); text-align: center; margin: 0 auto; }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; counter-reset: step; }
+.step { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.step h3::before {
+  counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 1.7em; height: 1.7em;
+  margin-right: 8px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 0.85rem;
+}
+.step p { font-size: 0.98rem; }
+
+/* inside */
+.inside { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.inside svg { width: 100%; max-width: 420px; height: auto; justify-self: center; }
+.keys { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.keys li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.keys b { font-weight: 700; }
+.k { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--fg); font-family: var(--display); font-size: 0.85rem; font-weight: 600; }
+.readout { display: flex; gap: 18px; flex-wrap: wrap; font-variant-numeric: tabular-nums; font-family: var(--display); font-size: 1.05rem; }
+.readout span { color: var(--muted); font-family: var(--body); font-size: 0.9rem; margin-right: 4px; }
+
+/* lights */
+.lights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.light { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.light p { font-size: 0.93rem; }
+.dot { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--dot-off); position: relative; }
+.dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c, transparent); opacity: var(--a, 1); box-shadow: 0 0 16px 4px var(--c, transparent); }
+.d-faint { --c: var(--blue); --a: 0.28; }
+.d-bright { --c: var(--blue); }
+.d-call::after { --c: var(--orange); animation: breathe 1s ease-in-out infinite; }
+.d-nobody::after { --c: var(--orange); animation: blink3 2.4s steps(1) infinite; }
+.d-invite::after { --c: var(--blue); animation: breathe 2.5s ease-in-out infinite; }
+.d-charge { --c: var(--green); --a: 0.35; }
+.d-low::after { --c: var(--red); animation: flash 2s steps(1) infinite; }
+.d-sleep { --c: transparent; }
+@keyframes breathe { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
+@keyframes blink3 { 0%, 16%, 32% { opacity: 0.9; } 8%, 24%, 40%, 100% { opacity: 0; } }
+@keyframes flash { 0%, 8% { opacity: 0.9; } 9%, 100% { opacity: 0; } }
+
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fact { padding: 14px 16px; border-top: 3px solid var(--fg); min-width: 0; }
+.fact strong { display: block; font-family: var(--display); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 0.92rem; color: var(--muted); }
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 760px) {
+  .inside { grid-template-columns: minmax(0, 1fr); }
+  .lights, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  body { font-size: 16px; }
+  .light { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot::after { animation: none !important; opacity: 0.8; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Squeeze it here. Feel it there.</h1>
+    <p class="lede">Two soft pebbles, one for each of you. When you squeeze yours, the other one squeezes back in the other person's hand, the same way: short, long, soft or hard.</p>
+  </header>
+
+  <section aria-label="Try it">
+    <div class="stage">
+      <div class="pair">
+        <div class="unit">
+          <svg class="pebble" id="peb-blue" viewBox="0 0 220 262" role="button" tabindex="0" aria-label="Blue pebble. Press and hold to squeeze."></svg>
+          <input class="name b" id="name-blue" value="Blue" aria-label="Name for the blue pebble" maxlength="16">
+          <div class="status" id="st-blue">Press and hold me</div>
+        </div>
+        <svg class="air" id="air" viewBox="0 0 100 120" aria-hidden="true"></svg>
+        <div class="unit">
+          <svg class="pebble" id="peb-orange" viewBox="0 0 220 262" role="button" tabindex="0" aria-label="Orange pebble. Press and hold to squeeze."></svg>
+          <input class="name o" id="name-orange" value="Orange" aria-label="Name for the orange pebble" maxlength="16">
+          <div class="status" id="st-orange">Press and hold me</div>
+        </div>
+      </div>
+      <div class="caption" id="caption">Press and hold a pebble. Watch the other one.</div>
+      <div class="controls">
+        <button id="demo" type="button">Watch a game</button>
+        <label class="toggle"><input type="checkbox" id="hands" checked> Show hands</label>
+      </div>
+      <div class="track-wrap">
+        <canvas id="track" aria-label="The last 8 seconds of squeezes"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background: var(--fg)"></i>squeezed</span>
+          <span><i class="sw" style="border: 2px solid var(--fg)"></i>felt a squeeze</span>
+          <span>the last 8 seconds, newest on the right</span>
+        </div>
+      </div>
+      <p class="note">Tap the names to change them. The plates are drawn moving more than they really do (3 mm), so you can see them.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How does it work?</h2>
+    <div class="steps">
+      <div class="step"><h3>You squeeze</h3><p>The soft skin pushes on the air inside. A tiny air sensor feels the push, even a gentle one.</p></div>
+      <div class="step"><h3>It sends it</h3><p>Your pebble tells the other one by radio. That takes about a fifth of a second.</p></div>
+      <div class="step"><h3>A motor turns</h3><p>Inside the other pebble, a little motor turns an egg-shaped wheel.</p></div>
+      <div class="step"><h3>It hugs the hand</h3><p>The wheel pushes two plates out, one under the palm and one under the fingers. Squeeze longer and it hugs longer. Squeeze harder and it hugs harder.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="in">
+    <h2 id="in">Look inside the orange one</h2>
+    <div class="inside">
+      <svg id="inside" viewBox="0 0 300 270" role="img" aria-label="The orange pebble seen from above with the top cut off: the egg-shaped wheel in the middle pushes two plates out against the skin."></svg>
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <ul class="keys">
+          <li><span class="k">1</span><p><b>Soft skin.</b> Silicone, like a soft toy. Light shines through it.</p></li>
+          <li><span class="k">2</span><p><b>Air.</b> The air sensor feels it when you squeeze.</p></li>
+          <li><span class="k">3</span><p><b>Egg-shaped wheel.</b> The motor under it turns it a quarter of the way round.</p></li>
+          <li><span class="k">4</span><p><b>Two plates.</b> The wheel pushes them out into the hand. A stretchy band pulls them back.</p></li>
+        </ul>
+        <div class="readout" aria-live="off">
+          <div><span>wheel turned</span><b id="ro-angle">0°</b></div>
+          <div><span>plates out</span><b id="ro-mm">0.0 mm</b></div>
+        </div>
+        <div><button class="ghost" id="poke" type="button">Squeeze the blue one for me</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="lights">
+    <h2 id="lights">What the lights mean</h2>
+    <p>The light glows through the skin. This is the orange pebble's light.</p>
+    <div class="lights">
+      <div class="light"><span class="dot d-faint"></span><p>A little blue: the other pebble is awake and close by.</p></div>
+      <div class="light"><span class="dot d-bright"></span><p>Bright blue: they are squeezing you right now.</p></div>
+      <div class="light"><span class="dot d-call"></span><p>Orange breathing fast: calling, waking the other one up.</p></div>
+      <div class="light"><span class="dot d-nobody"></span><p>Three quick orange blinks: nobody answered. Too far away?</p></div>
+      <div class="light"><span class="dot d-invite"></span><p>Blue breathing slowly: they squeezed you. Squeeze back!</p></div>
+      <div class="light"><span class="dot d-sleep"></span><p>Dark: sleeping. A squeeze wakes it up. Just picking it up doesn't.</p></div>
+      <div class="light"><span class="dot d-charge"></span><p>A little green: charging on its pad.</p></div>
+      <div class="light"><span class="dot d-low"></span><p>A red blink: tired. Put it on the pad.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="facts">
+    <h2 id="facts">Little facts</h2>
+    <div class="facts">
+      <div class="fact"><strong>52 × 42 × 70 mm</strong><span>a bit bigger than an egg</span></div>
+      <div class="fact"><strong>3 mm</strong><span>how far the plates push out (a bit less on the orange one, so it is gentle)</span></div>
+      <div class="fact"><strong>2½ hours</strong><span>to charge on its pad, no plug</span></div>
+      <div class="fact"><strong>about 6 days</strong><span>between charges, playing three times a day</span></div>
+    </div>
+  </section>
+
+  <footer>A drawing of the design, before the first pebbles are built. Timings follow the simulated firmware: about 0.2 s from squeeze to feel, and on a long hug the plates ease off after 4 s and let go at 12 s to protect the motor.</footer>
+</div>
+
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- the two units (same rules as the firmware, simplified) ---------- */
+  const LATENCY = 0.17, HOLD_S = 4, HOLD_LEVEL = 0.4, LET_GO_S = 12;
+  const U = {
+    blue:   { key: "blue",   partner: "orange", fullDeg: 90, user: false, demo: false, level: 0, hist: [], recv: 0, swell: 0, holdS: 0 },
+    orange: { key: "orange", partner: "blue",   fullDeg: 65, user: false, demo: false, level: 0, hist: [], recv: 0, swell: 0, holdS: 0 },
+  };
+  const camLift = (deg) => { const t = deg * Math.PI / 180; return Math.sqrt(25 * Math.cos(t) ** 2 + 64 * Math.sin(t) ** 2); };
+  for (const u of Object.values(U)) u.travelMm = camLift(u.fullDeg) - 5;   // 3.0 mm and ~2.5 mm
+
+  const levelAt = (u, t) => {
+    let v = 0;
+    for (const h of u.hist) { if (h.t <= t) v = h.v; else break; }
+    return v;
+  };
+
+  /* ---------- pebble drawing ---------- */
+  const S = 3, CX = 110, Y0 = 245;           // 3 px per mm, z = 0 at y = 245
+  const A = 26, H_CYL = 44, H_DOME = 26, Z_SKIN = 5;
+  const EXAG_OUT = 2.6, EXAG_IN = 2.2;
+  const halfW = (z) => z <= H_CYL ? A : A * Math.sqrt(Math.max(0, 1 - ((z - H_CYL) / H_DOME) ** 2));
+  const bump = (z) => (z <= 16 || z >= 60) ? 0 : Math.pow(Math.sin(Math.PI * (z - 16) / 44), 0.9);
+  const yOf = (z) => Y0 - z * S;
+
+  function outline(deformMm) {
+    const N = 46, right = [];
+    for (let i = 0; i <= N; i++) {
+      const z = Z_SKIN + (H_CYL + H_DOME - Z_SKIN) * (i / N);
+      right.push([CX + (halfW(z) + deformMm * bump(z)) * S, yOf(z)]);
+    }
+    let d = `M ${CX - (right[0][0] - CX)} ${right[0][1]} L ${right[0][0]} ${right[0][1]}`;
+    for (let i = 1; i <= N; i++) d += ` L ${right[i][0].toFixed(1)} ${right[i][1].toFixed(1)}`;
+    for (let i = N - 1; i >= 0; i--) d += ` L ${(2 * CX - right[i][0]).toFixed(1)} ${right[i][1].toFixed(1)}`;
+    return d + " Z";
+  }
+
+  const P = {};
+  function buildPebble(key) {
+    const svg = $("peb-" + key);
+    const defs = el("defs", {}, svg);
+    const g = el("radialGradient", { id: "glow-" + key, cx: "50%", cy: "58%", r: "60%" }, defs);
+    const s0 = el("stop", { offset: "0%", "stop-color": "#fff", "stop-opacity": "1" }, g);
+    el("stop", { offset: "100%", "stop-color": "#fff", "stop-opacity": "0" }, g);
+    const sh = el("linearGradient", { id: "shade-" + key, x1: "0", y1: "0", x2: "1", y2: "0.3" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": "0.55" }, sh);
+    el("stop", { offset: "45%", "stop-color": "#ffffff", "stop-opacity": "0" }, sh);
+    el("stop", { offset: "100%", "stop-color": "#000000", "stop-opacity": "0.16" }, sh);
+    el("ellipse", { cx: CX, cy: Y0 + 6, rx: 84, ry: 8, fill: "var(--fg)", opacity: "0.12" }, svg);
+    el("rect", { x: CX - A * S + 2, y: yOf(Z_SKIN) - 4, width: (A * S - 2) * 2, height: Z_SKIN * S + 4, rx: 10, fill: "var(--base)" }, svg);
+    const halo = el("path", { fill: "none", "stroke-width": "14", opacity: "0", style: "filter: blur(6px)" }, svg);
+    const skin = el("path", { fill: `var(--${key}-skin)` }, svg);
+    const glow = el("path", { fill: `url(#glow-${key})`, opacity: "0" }, svg);
+    const shade = el("path", { fill: `url(#shade-${key})` }, svg);
+    const hand = el("g", { opacity: "0.92" }, svg);
+    el("ellipse", { cx: 10, cy: 172, rx: 22, ry: 50, fill: "var(--hand)", stroke: "var(--hand-line)", "stroke-width": "1.5" }, hand);
+    const fingers = [[142, 19], [164, 20], [186, 19], [206, 16]].map(([y, h]) => {
+      const r = el("rect", { x: 10, y: y - h / 2, height: h, rx: h / 2, fill: "var(--hand)", stroke: "var(--hand-line)", "stroke-width": "1.5" }, hand);
+      const nail = el("ellipse", { cy: y, rx: 4, ry: h / 2 - 5, fill: "#ffffff", opacity: "0.35" }, hand);
+      return { r, nail, y, h };
+    });
+    P[key] = { svg, s0, halo, skin, glow, shade, hand, fingers };
+
+    const set = (v) => { U[key].user = v; };
+    svg.addEventListener("pointerdown", (e) => { e.preventDefault(); svg.setPointerCapture(e.pointerId); set(true); unlockDemoCaption(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) svg.addEventListener(ev, () => set(false));
+    svg.addEventListener("contextmenu", (e) => e.preventDefault());
+    svg.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); set(true); unlockDemoCaption(); } });
+    svg.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") set(false); });
+    svg.addEventListener("blur", () => set(false));
+  }
+  buildPebble("blue"); buildPebble("orange");
+
+  const css = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ["blue", "orange", "fg", "muted", "line", "card"]) css[k] = cs.getPropertyValue("--" + k).trim();
+  }
+  readColors();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  function led(u) {
+    const p = U[u.partner];
+    if (u.recv > 0.05) return { c: css[p.key], b: 0.35 + 0.65 * u.recv };
+    if (u.level > 0.05) return { c: css[u.key], b: 0.3 + 0.7 * u.level };
+    return { c: css[p.key], b: 0.12 };
+  }
+
+  function drawPebble(u) {
+    const p = P[u.key];
+    const deform = u.swell * u.travelMm * EXAG_OUT - u.level * EXAG_IN;
+    const d = outline(deform);
+    p.skin.setAttribute("d", d); p.glow.setAttribute("d", d); p.shade.setAttribute("d", d); p.halo.setAttribute("d", d);
+    const L = led(u);
+    p.s0.setAttribute("stop-color", L.c);
+    p.glow.setAttribute("opacity", (0.25 + 0.75 * L.b).toFixed(2) * (L.b > 0.15 ? 1 : 0.6));
+    p.halo.setAttribute("stroke", L.c);
+    p.halo.setAttribute("opacity", (L.b > 0.15 ? L.b * 0.7 : 0).toFixed(2));
+    for (const f of p.fingers) {
+      const z = (Y0 - f.y) / S;
+      const edge = CX + (halfW(z) + deform * bump(z)) * S;
+      const end = edge + 4 + 6 * (1 - u.level);
+      f.r.setAttribute("width", Math.max(20, end - 10).toFixed(1));
+      f.nail.setAttribute("cx", (end - 9).toFixed(1));
+    }
+  }
+
+  /* ---------- air between ---------- */
+  const air = $("air");
+  const arc = el("path", { d: "M 4 60 Q 50 18 96 60", fill: "none", stroke: "var(--line)", "stroke-width": "2", "stroke-dasharray": "2 6", "stroke-linecap": "round" }, air);
+  const arcLen = arc.getTotalLength();
+  const dots = { blue: [], orange: [] };
+  for (const k of ["blue", "orange"]) for (let i = 0; i < 5; i++) dots[k].push(el("circle", { r: 3.4, fill: `var(--${k})`, opacity: 0 }, air));
+
+  function drawAir(now) {
+    for (const k of ["blue", "orange"]) {
+      const lv = U[k].level;
+      dots[k].forEach((c, i) => {
+        if (lv < 0.05) { c.setAttribute("opacity", 0); return; }
+        let ph = ((now * 1.6) + i / 5) % 1;
+        if (k === "orange") ph = 1 - ph;
+        const pt = arc.getPointAtLength(ph * arcLen);
+        c.setAttribute("cx", pt.x.toFixed(1)); c.setAttribute("cy", pt.y.toFixed(1));
+        c.setAttribute("opacity", (lv * Math.sin(Math.PI * (k === "orange" ? 1 - ph : ph))).toFixed(2));
+      });
+    }
+  }
+
+  /* ---------- names (remembered on this device) ---------- */
+  const names = {};
+  for (const k of ["blue", "orange"]) {
+    const inp = $("name-" + k);
+    try { const v = localStorage.getItem("sq-name-" + k); if (v) inp.value = v; } catch (e) {}
+    const upd = () => {
+      names[k] = inp.value.trim() || (k === "blue" ? "Blue" : "Orange");
+      $("peb-" + k).setAttribute("aria-label", `${names[k]}'s pebble. Press and hold to squeeze.`);
+      try { localStorage.setItem("sq-name-" + k, inp.value.trim()); } catch (e) {}
+    };
+    inp.addEventListener("input", upd); upd();
+  }
+
+  /* ---------- inside view (orange unit, from above) ---------- */
+  const ins = $("inside");
+  const IS = 4.6, ICX = 150, ICY = 132;      // px per mm
+  const iDefs = el("defs", {}, ins);
+  const ig = el("radialGradient", { id: "inGlow", cx: "50%", cy: "50%", r: "55%" }, iDefs);
+  const igs = el("stop", { offset: "0%", "stop-color": "#fff", "stop-opacity": "0.5" }, ig);
+  el("stop", { offset: "100%", "stop-color": "#fff", "stop-opacity": "0" }, ig);
+  const airFill = el("path", { fill: "var(--air)" }, ins);
+  const inGlow = el("ellipse", { cx: ICX, cy: ICY, rx: 90, ry: 110, fill: "url(#inGlow)" }, ins);
+  el("rect", { x: ICX - 6.1 * IS, y: ICY - 11.4 * IS, width: 12.2 * IS, height: 22.8 * IS, rx: 6, fill: "none", stroke: "var(--metal)", "stroke-width": "1.5", "stroke-dasharray": "4 4" }, ins);
+  const bossL = el("rect", { fill: "var(--metal)", rx: 2 }, ins);
+  const bossR = el("rect", { fill: "var(--metal)", rx: 2 }, ins);
+  const plateL = el("path", { fill: "var(--blue)", opacity: "0.9" }, ins);
+  const plateR = el("path", { fill: "var(--blue)", opacity: "0.9" }, ins);
+  const cam = el("ellipse", { cx: ICX, cy: ICY, rx: 5 * IS, ry: 8 * IS, fill: "var(--fg)" }, ins);
+  el("circle", { cx: ICX, cy: ICY, r: 4, fill: "var(--card)" }, ins);
+  const skinPath = el("path", { fill: "none", stroke: "var(--orange-skin)", "stroke-width": 2 * IS, "stroke-linejoin": "round" }, ins);
+  const skinEdge = el("path", { fill: "none", stroke: "var(--orange)", "stroke-width": "1.5", opacity: "0.6" }, ins);
+  const keyPos = [[ICX + 68, ICY - 86], [ICX - 14, ICY - 66], [ICX + 34, ICY + 30], [ICX + 126, ICY + 78]];
+  keyPos.forEach(([x, y], i) => {
+    el("circle", { cx: x, cy: y, r: 11, fill: "var(--card)", stroke: "var(--fg)", "stroke-width": "2" }, ins);
+    const t = el("text", { x, y: y + 4.5, "text-anchor": "middle", "font-size": "13", "font-family": "Fredoka, sans-serif", "font-weight": "600", fill: "var(--fg)" }, ins);
+    t.textContent = String(i + 1);
+  });
+
+  // plates move along the pebble's thickness (drawn left-right): half-thickness 21 mm, half-width 26 mm
+  function skinOutline(r, d) {
+    let s = "";
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      let x = Math.cos(a) * (21 - r), y = Math.sin(a) * (26 - r);
+      const w = Math.abs(y) < 16 ? Math.cos((y / 16) * Math.PI / 2) ** 2 : 0;
+      x += Math.sign(x) * d * w;
+      s += (i ? " L " : "M ") + (ICX + x * IS).toFixed(1) + " " + (ICY + y * IS).toFixed(1);
+    }
+    return s + " Z";
+  }
+  function platePath(side, outer) {
+    const x1 = ICX + side * outer * IS, x0 = ICX + side * (outer - 2) * IS, h = 14 * IS, bow = side * 3.5 * IS;
+    return `M ${x0} ${ICY - h} Q ${x0 + bow} ${ICY} ${x0} ${ICY + h} L ${x1} ${ICY + h} Q ${x1 + bow} ${ICY} ${x1} ${ICY - h} Z`;
+  }
+  function drawInside(u) {
+    const f = u.swell;                                   // linear plate travel, 0..1
+    const lift = 5 + f * u.travelMm;
+    const t = Math.asin(Math.sqrt(clamp((lift * lift - 25) / 39, 0, 1)));
+    const deg = t * 180 / Math.PI;
+    cam.setAttribute("transform", `rotate(${(-deg).toFixed(1)} ${ICX} ${ICY})`);
+    const outer = 13 + lift;                             // plate outer face, 18 mm at rest
+    plateL.setAttribute("d", platePath(-1, outer)); plateR.setAttribute("d", platePath(1, outer));
+    const bw = (outer - 2 - lift + 0.5) * IS;
+    bossR.setAttribute("x", ICX + (lift - 0.5) * IS); bossR.setAttribute("y", ICY - 5 * IS); bossR.setAttribute("width", bw); bossR.setAttribute("height", 10 * IS);
+    bossL.setAttribute("x", ICX - (outer - 2) * IS); bossL.setAttribute("y", ICY - 5 * IS); bossL.setAttribute("width", bw); bossL.setAttribute("height", 10 * IS);
+    const push = lift - 5;
+    skinPath.setAttribute("d", skinOutline(1, push));
+    skinEdge.setAttribute("d", skinOutline(0, push));
+    airFill.setAttribute("d", skinOutline(2, push));
+    const L = led(u);
+    igs.setAttribute("stop-color", L.c); inGlow.setAttribute("opacity", L.b.toFixed(2));
+    $("ro-angle").textContent = Math.round(deg) + "°";
+    $("ro-mm").textContent = push.toFixed(1) + " mm";
+  }
+
+  /* ---------- rhythm track ---------- */
+  const cv = $("track"), cx2 = cv.getContext("2d");
+  const WINDOW = 8, track = [];
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas(); addEventListener("resize", sizeCanvas);
+  function runs(now, key, field, thr) {
+    const out = []; let start = null;
+    for (const s of track) {
+      const on = s[key][field] > thr;
+      if (on && start === null) start = s.t;
+      if (!on && start !== null) { out.push([start, s.t]); start = null; }
+    }
+    if (start !== null) out.push([start, now]);
+    return out;
+  }
+  function drawTrack(now) {
+    const r = cv.getBoundingClientRect(), W = r.width, H = r.height;
+    cx2.clearRect(0, 0, W, H);
+    const labelW = Math.min(110, W * 0.24), x0 = labelW, x1 = W - 6;
+    const xOf = (t) => x0 + (x1 - x0) * (1 - (now - t) / WINDOW);
+    ["blue", "orange"].forEach((k, row) => {
+      const yc = 22 + row * 46;
+      cx2.fillStyle = css[k]; cx2.font = "600 14px Fredoka, sans-serif"; cx2.textBaseline = "middle";
+      const nm = names[k].length > 11 ? names[k].slice(0, 10) + "…" : names[k];
+      cx2.fillText(nm, 0, yc);
+      cx2.strokeStyle = css.line; cx2.lineWidth = 1; cx2.beginPath(); cx2.moveTo(x0, yc); cx2.lineTo(x1, yc); cx2.stroke();
+      cx2.lineCap = "round";
+      for (const [a, b] of runs(now, k, "level", 0.1)) {
+        cx2.strokeStyle = css[k]; cx2.lineWidth = 12; cx2.beginPath();
+        cx2.moveTo(Math.max(x0 + 6, xOf(a)), yc - 8); cx2.lineTo(Math.max(x0 + 6, xOf(b)), yc - 8); cx2.stroke();
+      }
+      for (const [a, b] of runs(now, k, "swell", 0.08)) {
+        const xa = Math.max(x0 + 6, xOf(a)), xb = Math.max(x0 + 6, xOf(b));
+        cx2.strokeStyle = css[U[k].partner]; cx2.lineWidth = 12; cx2.beginPath(); cx2.moveTo(xa, yc + 9); cx2.lineTo(xb, yc + 9); cx2.stroke();
+        cx2.strokeStyle = css.card; cx2.lineWidth = 7; cx2.beginPath(); cx2.moveTo(xa, yc + 9); cx2.lineTo(xb, yc + 9); cx2.stroke();
+      }
+    });
+  }
+
+  /* ---------- demo game ---------- */
+  let demo = null;
+  const caption = $("caption");
+  function pattern(spec, t0) { const out = []; let t = t0; for (const [d, g] of spec) { out.push([t, d]); t += d + g; } return out; }
+  function startDemo() {
+    const b1 = [[0.3, 0.3], [0.3, 0.3], [0.8, 0]], b2 = [[0.2, 0.2], [0.2, 0.2], [0.2, 0.45], [0.7, 0]];
+    const plan = [], cap = [];
+    const add = (unit, spec, t0, text) => { const p = pattern(spec, t0); p.forEach(([s, d]) => plan.push({ unit, s, d })); cap.push([t0 - 0.05, text]); const last = p[p.length - 1]; return last[0] + last[1]; };
+    let t = 0.6;
+    t = add("blue", b1, t, () => `${names.blue} squeezes a pattern: short, short, long.`);
+    t = add("orange", b1.map(([d, g]) => [d * 1.08, g * 0.95]), t + 1.3, () => `${names.orange} felt it, and squeezes it back.`);
+    t = add("blue", b2, t + 1.6, () => `Now change it up a bit: quick, quick, quick, long.`);
+    t = add("orange", b2.map(([d, g]) => [d * 0.92, g * 1.1]), t + 1.3, () => `${names.orange} copies it.`);
+    cap.push([t + 1.2, () => "Your turn! Press and hold a pebble."]);
+    demo = { t0: performance.now() / 1000, plan, cap, end: t + 1.3 };
+    $("demo").textContent = "Stop";
+  }
+  function stopDemo(text) {
+    demo = null; U.blue.demo = U.orange.demo = false; $("demo").textContent = "Watch a game";
+    if (text) caption.textContent = text;
+  }
+  function unlockDemoCaption() { if (demo) stopDemo("Your turn! Press and hold a pebble."); }
+  $("demo").addEventListener("click", () => demo ? stopDemo("Press and hold a pebble. Watch the other one.") : startDemo());
+  let poke = 0;
+  $("poke").addEventListener("click", () => { if (demo) stopDemo(); poke = performance.now() / 1000 + 1.4; });
+  $("hands").addEventListener("change", (e) => { for (const k in P) P[k].hand.style.display = e.target.checked ? "" : "none"; });
+
+  function runDemo(now) {
+    if (!demo) return;
+    const t = now - demo.t0;
+    for (const k of ["blue", "orange"]) U[k].demo = demo.plan.some((p) => p.unit === k && t >= p.s && t < p.s + p.d);
+    let text = null;
+    for (const [ct, fn] of demo.cap) if (t >= ct) text = fn;
+    if (text) caption.textContent = text();
+    if (t > demo.end) stopDemo();
+  }
+
+  /* ---------- main loop ---------- */
+  let last = performance.now() / 1000, lastSample = 0;
+  function frame(ms) {
+    const now = ms / 1000, dt = clamp(now - last, 0, 0.05); last = now;
+    runDemo(now);
+    for (const u of Object.values(U)) {
+      const pressed = u.user || u.demo || (u.key === "blue" && now < poke);
+      u.level += ((pressed ? 1 : 0) - u.level) * Math.min(1, dt / 0.06);
+      if (u.level < 0.004) u.level = 0;
+      u.hist.push({ t: now, v: u.level });
+      while (u.hist.length && u.hist[0].t < now - 1.5) u.hist.shift();
+    }
+    for (const u of Object.values(U)) {
+      let target = levelAt(U[u.partner], now - LATENCY);
+      if (target < 0.05) target = 0;
+      if (target > 0) u.holdS += dt; else u.holdS = 0;
+      if (u.holdS > LET_GO_S) target = 0;
+      else if (u.holdS > HOLD_S) target = Math.min(target, 1 + (HOLD_LEVEL - 1) * Math.min(1, u.holdS - HOLD_S));
+      u.recv = target;
+      const speed = 600 / u.fullDeg;                     // fraction of the stroke per second at 600°/s
+      u.swell += clamp(target - u.swell, -speed * dt, speed * dt);
+    }
+    for (const k of ["blue", "orange"]) {
+      const u = U[k], p = U[u.partner];
+      drawPebble(u);
+      $("st-" + k).textContent =
+        u.level > 0.05 && u.recv > 0.05 ? "Both squeezing!" :
+        u.level > 0.05 ? `Squeezing ${names[p.key]}` :
+        u.swell > 0.05 ? (u.holdS > HOLD_S ? "Long hug… easing off" : `${names[p.key]} squeezes you`) :
+        "Press and hold me";
+    }
+    if (!reduce || U.blue.level || U.orange.level) drawAir(now);
+    drawInside(U.orange);
+    if (now - lastSample > 1 / 30) {
+      lastSample = now;
+      track.push({ t: now, blue: { level: U.blue.level, swell: U.blue.swell }, orange: { level: U.orange.level, swell: U.orange.swell } });
+      while (track.length && track[0].t < now - WINDOW - 0.5) track.shift();
+    }
+    drawTrack(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
