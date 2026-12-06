@@ -495,14 +495,19 @@ for ref, val, x in [("C28", C100N, 22.86), ("C29", C1U, 30.48)]:
 
 # 2026-11-29: the AW2013 driver is gone; the ESP32-S3's LEDC PWM sinks the three cathodes directly through
 # R33-R35 (GPIO26 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the colour)
-for ref, net, y in (("R33", "LED_R", -7.62), ("R34", "LED_G", 0), ("R35", "LED_B", 7.62)):
-    R(ref, R196, 142.24, KY + y, 90, net, net + "_IO"); stub(ref, "1", net); stub(ref, "2", net + "_IO")
+LED_R_ROWS = (("R33", "LED_R", "2", -7.62), ("R34", "LED_G", "3", 0), ("R35", "LED_B", "4", 7.62))
+for ref, net, _, y in LED_R_ROWS:
+    R(ref, R196, 142.24, KY + y, 270, net, net + "_IO"); stub(ref, "2", net + "_IO")
 
 P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 160.02, KY, 0,
   {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
   MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35")
-for num, net in [("1", "SENSE_3V3"), ("2", "LED_R"), ("3", "LED_G"), ("4", "LED_B")]:
-    stub("D1", num, net)
+stub("D1", "1", "SENSE_3V3")
+# each resistor wired straight to its cathode (labelled on the wire), not joined by labels only
+for ref, net, num, _ in LED_R_ROWS:
+    (x1, y1), (x2, y2) = pin(ref, "1"), pin("D1", num)
+    W((x1, y1), (x1 + G, y1), (149.86, y1), (149.86, y2), (x2, y2))
+    LBL(net, x1 + G, y1, 0)
 
 P("BZ1", "Connector_Generic:Conn_01x02", "Piezo 20mm", "BathMonitor:SolderWirePad_1x02_SMD_1x1.6mm_P2mm",
   210.82, KY, 0, {"1": "PIEZO_A", "2": "PIEZO_B"}, text=((0, -5.5, None), (0, 7.0, None)),
