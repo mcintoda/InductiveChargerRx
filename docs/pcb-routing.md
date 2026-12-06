@@ -23,6 +23,7 @@ python3 hardware/tools/fillet_notches.py hardware/kicad/bath_monitor.kicad_pcb  
 python3 hardware/tools/no_acute.py hardware/kicad/bath_monitor.kicad_pcb         # no two tracks meet at < 90 deg
 (cd hardware/tools && python3 close_gaps.py ../kicad/bath_monitor.kicad_pcb)    # JLC DFM: fill same-net gaps < 0.15
 python3 hardware/tools/silk_dfm.py hardware/kicad/bath_monitor.kicad_pcb         # JLC DFM: silk 0.15 wide, 0.15 clear
+python3 hardware/tools/proto_label.py hardware/kicad/bath_monitor.kicad_pcb      # "PROTOTYPE / NOT FOR SALE", both sides
 ```
 - `tidy_board.py` drives `tidy_tracks.py` per net and layer. Steps:
   - join copper that only touched by overlap;
