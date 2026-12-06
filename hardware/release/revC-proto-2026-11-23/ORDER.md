@@ -16,7 +16,7 @@ One order only? Use A for all 5 and convert two by hand later (remove R22–R26,
 | Board size | **38 × 99.8 mm** (under JLC's 100 mm tier) |
 | Layers / thickness | 4 layers, **1.0 mm**, stackup JLC04101H-7628 |
 | Solder mask / silkscreen | **White** / black |
-| Surface finish | **ENIG** (0.4 mm-pitch DFN and LGA parts) |
+| Surface finish | **ENIG** (flat pads for the 2 x 2 mm LGA accelerometer and 0.5 mm-pitch parts; corrosion-proof electrodes) |
 | Via | 0.3 / 0.6 mm (standard) |
 | Board qty / assembled qty | see the table above (JLC minimum is 5 boards per order) |
 | Assembly | **Standard PCBA** (U1 ESP32-S3-MINI-1 and U7 LIS2DW12 are "Standard only" at JLC), **bottom side only** (all 60 placed parts are on the bottom; 57 for the touch build) |
@@ -29,6 +29,7 @@ U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, 
 D1 RGB LED, Q1 and U4. Fix any wrong one with
 `ROT_FIX` in `tools/jlc_outputs.py` and regenerate, or rotate it in JLC's editor.
 Not assembled (hand fitted): battery, Qi coil (L1), piezo (BZ1), electrodes are copper only.
+Battery polarity: red wire to the square pad marked **+** under **BATT** (back silkscreen); meter the leads first.
 
 ## 2. JLC3DP: enclosure (`jlc3dp/`)
 `cup.stl`, `plug.stl`, `bracket.stl`, one set per device (order 3 sets), plus **one `plug_tight.stl` and one
