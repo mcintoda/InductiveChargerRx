@@ -21,6 +21,8 @@ python3 hardware/tools/tidy_board.py hardware/kicad/bath_monitor.kicad_pcb    # 
 python3 hardware/tools/hand_fixes_revC.py hardware/kicad/bath_monitor.kicad_pcb   # 5 spots tidy can't reach (rev C only)
 python3 hardware/tools/fillet_notches.py hardware/kicad/bath_monitor.kicad_pcb    # fill every notch < 90 deg
 python3 hardware/tools/no_acute.py hardware/kicad/bath_monitor.kicad_pcb         # no two tracks meet at < 90 deg
+(cd hardware/tools && python3 close_gaps.py ../kicad/bath_monitor.kicad_pcb)    # JLC DFM: fill same-net gaps < 0.15
+python3 hardware/tools/silk_dfm.py hardware/kicad/bath_monitor.kicad_pcb         # JLC DFM: silk 0.15 wide, 0.15 clear
 ```
 - `tidy_board.py` drives `tidy_tracks.py` per net and layer. Steps:
   - join copper that only touched by overlap;
@@ -38,6 +40,16 @@ python3 hardware/tools/no_acute.py hardware/kicad/bath_monitor.kicad_pcb        
   `fillet_notches.py` and `no_acute.py` again until both report nothing.
   A short track across the mouth of each notch under 90° makes both new corners 90° + θ/2. Any fillet that causes a
   DRC error is retried at 0.15 mm, then dropped.
+
+- `close_gaps.py` answers JLC's DFM "danger" list. Gerbers carry no nets, so JLC flags copper of the same net
+  that comes within 0.15 mm without touching (pad to via, via to track). Each such pair gets a small "gapfill"
+  zone that closes the gap, so the copper is merged. It is idempotent: it removes its old fills first.
+  A few gaps inside pin fields stay open (U2 thermal pad / GND via, U1 and U7 pins); they are same-net.
+- `silk_dfm.py` widens silkscreen lines to 0.15 mm, clips them 0.15 mm clear of mask openings and drills, nudges
+  labels up to 0.6 mm using the exact text strokes, and hides reference labels that don't fit.
+
+Rev C DFM pass (2026-12-06, JLC report in `hardware/release/`): 128 gap fills, silk 160 lines widened,
+107 clipped, 8 labels moved, 3 references hidden.
 
 Rev C result:
 - 1631 → 1130 track segments, including 94 fillets. Short segments (< 0.1 mm): 621 → 6.
