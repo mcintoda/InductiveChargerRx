@@ -22,7 +22,7 @@ Inside are four wires: **black GND, green D+, white D−, red +5 V**. Tape the r
 | green | TP5 | USB D+ |
 | white | TP6 | USB D− |
 
-Power the board from its own battery (soldered to J1, red = pin 1), or with no battery from a bench supply set to
+Power the board from its own battery (red wire to the square pad marked + under BATT, black to −), or with no battery from a bench supply set to
 3.8 V / 500 mA on **TP7 (+, VBAT) and TP2 (−)**. The ESP32-S3's built-in USB then shows up on the computer as a serial
 port: flashing and the console need no buttons. If a blank chip ever doesn't enter download mode, short **TP4 (IO0)
 to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off again before assembly (the pads stay).
