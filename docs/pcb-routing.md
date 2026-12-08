@@ -140,3 +140,23 @@ Then `python3 hardware/tools/jlc_outputs.py` writes `hardware/fab/` (gerbers zip
 Check the rotations in JLC's placement preview. KiCad and JLC sometimes disagree by 90/180° per footprint. Fix them in
 `ROT_FIX` in `jlc_outputs.py`. All LCSC numbers in `hardware/lcsc_parts.csv` were checked against lcsc.com on 2026-11-22. Earlier, parts marked *verify* were well-known JLC Basic numbers
 that weren't confirmed by search in this session: check them on the order page.
+
+## Release checklist (added 2026-12-08, after the missing pin-1 marks)
+Scripts above check spacing, not meaning. Before sending a board out, also check:
+1. **Pin-1 / polarity mark on the silkscreen** for every U, D and Q (`pin1_marks.py` reports any it had to add;
+   look at a bottom-view render). The assembler checks rotation by these marks.
+2. **Pin numbers against the datasheet** for every IC and polarised part (table below), including NC and reserved pins.
+3. **Zone fills current** (stored fill area == refill), so the gerbers carry all copper.
+4. **CPL vs pads**: every placed part's CPL centre within 0.1 mm of its pad-field centre; CPL and BOM list the same parts.
+5. **Firmware pins** against the board: no strapping / PSRAM / flash pins used unless their config says they're free.
+6. **JLC placement preview**: pin-1 dot of every U, D, Q on pad 1.
+
+| Part | Pin map (pad = net) | Checked against |
+|---|---|---|
+| U2 BQ51050B RHL | 1 GND, 2 AC1, 3 BOOT1, 4 OUT(VBAT), ..., 18 RECT, 19 AC2, 20 GND | TI SLUSB42F (2026-11-19) |
+| U3 TMP117 DRV | 1 SCL, 2 GND, 3 ALERT (NC), 4 ADD0 = GND (0x48), 5 V+, 6 SDA | TI datasheet pin table |
+| U4 RT9080 SOT-23-5 | 1 VIN, 2 GND, 3 EN = VIN, 4 NC, 5 VOUT | Richtek datasheet |
+| U5 FDC1004 DGS | 1 SHLD1, 2-5 CIN1-4, 6 SHLD2 (NC), 7 GND, 8 VDD, 9 SCL, 10 SDA | TI datasheet |
+| U7 LIS2DW12 LGA-12 | 1 SCL, 2 CS = 3V3 (I2C), 3 SA0 = 3V3 (0x19), 4 SDA, 5 NC, 6 GND, 7 RES = GND, 8 GND, 9 VDD, 10 VDD_IO, 11 INT2 (NC), 12 INT1 | ST DS11811 (2026-12-08) |
+| Q1 BSS138 SOT-23 | 1 G, 2 S, 3 D | standard SOT-23 FET |
+| D1 XL-1615RGBC-RF | footprint 1 = phys 2 anode (+), 2 = phys 1 R, 3 = G, 4 = B; seen from the LED top: R top-left, + bottom-left, G top-right, B bottom-right | XINGLIGHT datasheet p. 8 (2026-12-08); matches JLC's "+" mark |

@@ -6929,7 +6929,7 @@
         hide
       )
     )
-    (property "Note" "1S Li-ion pouch 500 mAh, 403040 (4.0 x 30 x 40 mm), with protection PCM, 2 wires"
+    (property "Note" "1S LiPo pouch 320 mAh, 25.5 x 36 x 4.3 mm, with protection PCM, 2 wires (+ = pad 1, marked + under BATT)"
       (at 154.94 68.58 0)
       (effects
         (font

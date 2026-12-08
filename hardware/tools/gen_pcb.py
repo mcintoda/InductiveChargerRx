@@ -280,7 +280,7 @@ board.Add(ka)
 
 # --- mechanical context on user layers ---------------------------------------------
 U = pcbnew.Dwgs_User
-rect(U, 4.0, 50.0, 34.0, 90.0, 0.2); text(U, "Li-ion 403040, 500 mAh (behind PCB, B side)", 19, 60, 1.0)
+rect(U, 4.0, 50.0, 34.0, 90.0, 0.2); text(U, "LiPo 320 mAh, 25.5 x 36 x 4.3 (behind PCB, B side)", 19, 60, 1.0)
 circle(pcbnew.Cmts_User, 19.0, 70.0, 15.0, 0.2); text(pcbnew.Cmts_User, "Qi Rx coil 30 mm (against back wall)", 19, 88.5, 1.0)
 # mouse bites: 0.5 mm NPTH holes on all three bridges of the flash tab (not in BOM / CPL: ref starts with '#')
 for i, y in enumerate(FBITES, 1):          # one single-hole footprint per bite (pad offset 0)

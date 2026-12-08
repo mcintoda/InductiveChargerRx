@@ -19,7 +19,7 @@ import silk_dfm as S  # noqa: E402
 MM = 1e6
 R_DOT = 0.15          # dot radius to the stroke centre; with the 0.15 mm stroke it is 0.45 mm across
 W_DOT = 0.15
-PREFIX = ("U", "D")   # parts whose rotation is ambiguous from the pads alone (SOT-23 Q1 is not)
+PREFIX = ("U", "D", "Q")   # ICs, LEDs, transistors: every part the assembler checks for rotation
 STEP = 0.05
 
 
