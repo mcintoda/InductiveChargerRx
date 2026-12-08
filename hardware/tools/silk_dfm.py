@@ -178,6 +178,10 @@ def main():
     for st in ("lines", "texts"):
         r = subprocess.run([sys.executable, os.path.abspath(__file__), f, st], capture_output=True, text=True, check=True)
         print("\n".join(l for l in r.stdout.splitlines() if not l.startswith("swig")))
+    # clipping deletes small parts' pin-1 triangles: put a dot back on each (the assembler checks rotation by them)
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pin1_marks.py"), f],
+                       capture_output=True, text=True, check=True)
+    print("\n".join(l for l in r.stdout.splitlines() if not l.startswith("swig")))
 
 
 if __name__ == "__main__":

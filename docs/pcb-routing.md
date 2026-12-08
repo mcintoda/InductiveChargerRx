@@ -47,7 +47,10 @@ python3 hardware/tools/proto_label.py hardware/kicad/bath_monitor.kicad_pcb     
   zone that closes the gap, so the copper is merged. It is idempotent: it removes its old fills first.
   A few gaps inside pin fields stay open (U2 thermal pad / GND via, U1 and U7 pins); they are same-net.
 - `silk_dfm.py` widens silkscreen lines to 0.15 mm, clips them 0.15 mm clear of mask openings and drills, nudges
-  labels up to 0.6 mm using the exact text strokes, and hides reference labels that don't fit.
+  labels up to 0.6 mm using the exact text strokes, and hides reference labels that don't fit. Its last stage runs
+  `pin1_marks.py`: clipping deleted the pin-1 triangles of U2, U7 and D1, and without them JLC's engineer guessed
+  U2 (180°) and U7 (90°) wrong (2026-12-07). Every IC / LED left without a marker gets a filled 0.45 mm dot just
+  outside its body, level with or beyond pin 1 on both axes, 0.15 mm clear of pads, drills and other silk.
 
 Rev C DFM pass (2026-12-06, JLC report in `hardware/release/`): 128 gap fills, silk 160 lines widened,
 107 clipped, 8 labels moved, 3 references hidden.
