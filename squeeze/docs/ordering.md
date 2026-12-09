@@ -53,12 +53,13 @@ routes it as one board. If JLC asks for edge rails for assembly, accept them.
   | U3 RT9080 | VIN pad, bottom-left | silk triangle |
   | U4 BMP280 | top-left corner (GND) | silk triangle |
   | U5 TPS61023 | top-left (FB) | silk triangle |
-  | D1 RGB LED | the LED's own pin 1 (red cathode) is at top-left, by the silk dot | silk dot |
+  | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
   | J3 USB-C | mouth at the board edge (keyed shell) | outline |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
-  **D1 caveat:** its footprint was drawn from the XL-1615RGBC-RF drawing without a datasheet check here. In the preview,
-  check that the corner pad with JLC's pin-1 dot is the one next to the silk dot.
+  **D1:** the footprint was checked against the XL-1615RGBC-RF datasheet (outline, page 8): pin 1 R top-left,
+  pin 2 common anode bottom-left, pin 3 G top-right, pin 4 B bottom-right, pads as the recommended pattern.
+  In the preview, JLC's pin-1 dot should sit on the top-left pad, next to the silk dot.
 - The coil, battery, servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
 
 ## 2. JLC3DP: the printed parts
