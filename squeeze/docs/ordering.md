@@ -41,10 +41,24 @@ routes it as one board. If JLC asks for edge rails for assembly, accept them.
   whenever one matches.
 - **Stock check:** the **BMP280 (C83291)** is marked discontinued at LCSC and still had stock at the time of writing. If it
   shows zero, choose JLC's "pre-order" or ask me to switch to another sensor.
-- **Placement preview: check the rotation of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
-  Look at the pin-1 marks of U1 (ESP32 module), U2 (BQ51050B), U3 (RT9080), U4 (BMP280), U5 (TPS61023),
-  D1 (RGB LED) and J3 (USB-C, mouth at the board edge). Rotate any that are wrong in the preview. JLC's engineers
-  also review it before production.
+- **Placement preview: check pin 1 of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
+  `hardware/fab/cpl_jlc.csv` already carries the known corrections from the JLC rotation database:
+  U3 RT9080 (TSOT-23) +180°, U4 BMP280 (LGA-8) +90°, J3 USB-C +180°. The rest have no database entry, so compare
+  JLC's red pin-1 dot with **[docs/img/pin1_check.png](img/pin1_check.png)** (red ring = pad 1):
+
+  | Part | Pad 1 should be | Board mark |
+  |---|---|---|
+  | U1 ESP32-C3-MINI-1U | GND, near the bottom-right corner of the module (module rotated 180°, antenna socket up) | silk circle |
+  | U2 BQ51050B | top-left corner pad (PGND) | silk triangle |
+  | U3 RT9080 | VIN pad, bottom-left | silk triangle |
+  | U4 BMP280 | top-left corner (GND) | silk triangle |
+  | U5 TPS61023 | top-left (FB) | silk triangle |
+  | D1 RGB LED | the LED's own pin 1 (red cathode) is at top-left, by the silk dot | silk dot |
+  | J3 USB-C | mouth at the board edge (keyed shell) | outline |
+
+  Rotate any that are wrong in the preview. JLC's engineers also review it before production.
+  **D1 caveat:** its footprint was drawn from the XL-1615RGBC-RF drawing without a datasheet check here. In the preview,
+  check that the corner pad with JLC's pin-1 dot is the one next to the silk dot.
 - The coil, battery, servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
 
 ## 2. JLC3DP: the printed parts
@@ -92,7 +106,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 1. **Coil:** lay it ferrite side **up** on the base floor (glue dot). Put a 1.6 mm PORON pad over it. Feed its two leads
    up through the **COIL** holes of the board and solder.
-2. **Battery:** solder red to **BAT +**, black to **BAT −**. The board needs the battery to run, even when flashing.
+2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −**. The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
 4. **LED tab:** snap it off at the mouse bites with pliers. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.

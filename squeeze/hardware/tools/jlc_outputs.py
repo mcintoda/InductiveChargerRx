@@ -11,11 +11,14 @@ Writes:
 
 Values and LCSC numbers come from parts.py (the source of truth); the board's footprint values
 are synced from it first, so a value change never needs a re-route.
-JLC rotations: KiCad and JLC sometimes disagree per package. Check the placement preview on the
-order page; polarised parts to look at are listed in docs/ordering.md. Fix them with ROT_FIX.
+JLC rotations: KiCad and JLC sometimes disagree per package. ROT_FIX holds the corrections for the
+packages on this board that JLCKicadTools' rotation database (cpl_rotations_db.csv, the community record
+of JLC's placement previews) lists. The rest (U1, U2, U5, D1) have no entry: check them in the preview
+against docs/img/pin1_check.png and add a line here if one is turned.
 """
 import csv
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,7 +32,15 @@ HW = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 PCB = os.path.join(HW, "kicad", "squeeze.kicad_pcb")
 OUT = os.path.join(HW, "fab")
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
-ROT_FIX = {}          # footprint name -> degrees to add, after checking JLC's preview
+ROT_FIX = [           # (footprint name regex, degrees to add), from JLCKicadTools/cpl_rotations_db.csv
+    (r"^TSOT-23", 180),                                              # U3 RT9080
+    (r"^Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering", 90),     # U4 BMP280
+    (r"^USB_C_Receptacle_HRO_TYPE-C-31-M-12", 180),                  # J3
+]
+
+
+def rot_fix(package):
+    return next((d for rx, d in ROT_FIX if re.match(rx, package)), 0)
 
 
 def key(r):
@@ -81,7 +92,7 @@ def main():
         for r in csv.DictReader(f):
             if r["Ref"] not in names:
                 continue
-            rot = (float(r["Rot"]) + ROT_FIX.get(r["Package"], 0)) % 360
+            rot = (float(r["Rot"]) + rot_fix(r["Package"])) % 360
             cpl.append([r["Ref"], f'{float(r["PosX"]):.3f}mm', f'{float(r["PosY"]):.3f}mm',
                         "Top" if r["Side"] == "top" else "Bottom", f"{rot:.1f}"])
     os.remove(pos)
