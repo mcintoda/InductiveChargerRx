@@ -418,7 +418,9 @@ plus Status and Note. About 25 ICs and transistors and 60 passives. The **chip c
 `find` means it still needs choosing on jlcpcb.com/parts. Pick by the Note, and prefer basic parts. The ones to
 watch:
 
-- **INA821** is the only part without a good stand-in. INA828 fits the same footprint but is slower (640 kHz,
+- **INA821** is the only part without a good stand-in. INA821ID is LCSC C1347371, a JLC extended part, but JLC
+  showed **0 in stock** on 2026-12-12. Either pre-order it through JLC's parts service, or check whether the WSON
+  INA821IDRGR is stocked. INA828 fits the same footprint but is slower (640 kHz,
   1.2 V/µs), giving roughly 1.5 µs per up-step instead of 0.8 µs.
 - **TMUX1108**: TMUX1108RSV (QFN) is fine too. Don't swap in a generic 74HC4051: its leakage is ~100× higher.
 - **0.1 % 25 ppm thin-film 0603** resistors, which are usually extended parts.

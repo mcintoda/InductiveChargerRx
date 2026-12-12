@@ -4,7 +4,7 @@ W25Q16JVUXIQ,U2,USON-8 2x3,,find,2 MB QSPI flash for RP2040
 ME6211C33M5G-N,U3,SOT-23-5,C82942,known,3.3 V for RP2040 / comparators / logic (from USB 5 V)
 MT3608,U4,SOT-23-6,C84817,known,boost USB 5 V -> +9 V (INA821 V+); its SW node also drives the charge pump for V-
 LP2985-50DBVR,U5,SOT-23-5,,find,+5.0 V analog from +9 V (OPA365s; TMUX1108s; VREF). Any 5.0 V LDO with >= 10 V input and < 150 uVrms noise
-INA821ID,U6,SOIC-8,,find,instrumentation amp G=10; rails +9 V / ~-7.5 V (RC filtered). INA821IDRGR (WSON-8 3x3) saves space if stocked
+INA821ID,U6,SOIC-8,C1347371,"JLC extended, stock 0 on 2026-12-12",instrumentation amp G=10; rails +9 V / ~-7.5 V (RC filtered). INA821IDRGR (WSON-8 3x3) saves space if stocked
 OPA2365AIDR,U7,SOIC-8,,find,A: stage 2 x13.4; B: V_DUT buffer. Any 50 MHz RRIO 5 V dual with Vos < 200 uV
 OPA365AIDBVR,U8,SOT-23-5,,find,VREF 0.500 V buffer (drives INA821 REF and stage-2 return)
 TMUX1108PWR,U9,TSSOP-16,,find,sense mux: S0..S6 = Kelvin sense of range 0..6; A2..A0 = range code
