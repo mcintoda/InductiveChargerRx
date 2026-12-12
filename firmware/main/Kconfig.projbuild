@@ -1,0 +1,9 @@
+menu "brim"
+    config BRIM_DEVKIT
+        bool "Dev-board test build (ESP32-S3-DevKitC-1)"
+        default n
+        help
+            For trying the firmware on an ESP32-S3-DevKitC-1 before the brim boards arrive (docs/devkit-test.md).
+            The only change is the red LED: GPIO26 (free on the brim module) is not on the DevKitC headers, so red
+            moves to GPIO39. Never use this build on a brim board.
+endmenu

@@ -1,5 +1,6 @@
 // brim bath monitor - pin map (schematic rev B, hardware/kicad/bath_monitor.kicad_sch)
 #pragma once
+#include "sdkconfig.h"
 #include "driver/gpio.h"
 #include "driver/touch_pad.h"
 
@@ -21,7 +22,11 @@ static const touch_pad_t SENSE_CH[N_SENSE_PADS] = {
 #define PIN_ACC_INT      GPIO_NUM_21      // LIS2DW12 INT1, active low push-pull (RTC GPIO, ext1 wake)
 #define PIN_BUZ_A        GPIO_NUM_16      // piezo disc, driven in antiphase with BUZ_B through 1k each
 #define PIN_BUZ_B        GPIO_NUM_17
+#if CONFIG_BRIM_DEVKIT
+#define PIN_LED_R        GPIO_NUM_39      // dev-board test build only: GPIO26 is not on the DevKitC-1 headers
+#else
 #define PIN_LED_R        GPIO_NUM_26      // (free on the N8 module: no PSRAM) RGB LED cathodes, sunk through R33-R35 (196 R) by LEDC PWM
+#endif
 #define PIN_LED_G        GPIO_NUM_18
 #define PIN_LED_B        GPIO_NUM_47
 

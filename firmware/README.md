@@ -38,6 +38,8 @@ one pass, plus the card and Wi-Fi QR code. Commands, the signing key and the per
 Boards flashed before 2026-11-23 need `idf.py erase-flash` once (the partition table moved to 0xC000).
 
 ## Bring-up builds and tools
+- **Before the boards arrive:** run it on an ESP32-S3-DevKitC-1 ([docs/devkit-test.md](../docs/devkit-test.md));
+  `sdkconfig.devkit` only moves red to GPIO39. Never flash that build onto a brim board.
 - **One flash per board:** `idf.py build`, then `python3 tools/flash_unit.py --port <port> --serial A1` (bootloader,
   partitions, app and factory data in one write). The same image does all of bring-up: with USB attached it never
   deep-sleeps (it waits awake for the wake conditions and restarts like a wake); unplugged it sleeps normally.
