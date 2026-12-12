@@ -21,6 +21,10 @@ TI datasheets. Every BOM line has an LCSC number, and all were in stock in JLC's
 | Instruments | Uses 2 analog + 5 digital channels: Logic Pro 8/16, ADP3450, ADP3250, ADP2230 all fit |
 | Power | USB-C, 5 V, ~40 mA; an RP2040 does the range control, the USB settings link and the firmware updates (drag-and-drop UF2, no programmer needed) |
 
+![how it works](img/how-it-works.png)
+
+*How it works, simplified ([SVG](img/how-it-works.svg); redraw with `python3 draw_diagram.py`).*
+
 ## Why one "10 mA range" can't resolve 0.1 µA, and what this does instead
 
 The request was ideally a single 10 mA range that still resolves 0.1 µA. That's a 100 000 : 1 span (100 dB,

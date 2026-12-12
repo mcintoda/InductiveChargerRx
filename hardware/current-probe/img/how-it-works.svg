@@ -1,0 +1,326 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1320" viewBox="0 0 1500 1320" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="1320" fill="#ffffff"/>
+<text x="30" y="40" font-size="24" fill="#111" text-anchor="start" font-weight="bold">Autoranging current front end: how it works</text>
+<text x="30" y="64" font-size="14" fill="#555" text-anchor="start" font-weight="normal">Simplified. Thick orange = the DUT's current. Blue = sense (no current). Green = analog signal. Purple = digital / control.</text>
+<line x1="120" y1="110" x2="120" y2="150" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<line x1="102.0" y1="150" x2="138.0" y2="150" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+<line x1="110.0" y1="160" x2="130.0" y2="160" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+<line x1="102.0" y1="170" x2="138.0" y2="170" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+<line x1="110.0" y1="180" x2="130.0" y2="180" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+<line x1="120" y1="180" x2="120" y2="650" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<text x="106" y="230" font-size="13" fill="#222" text-anchor="end" font-weight="normal">Battery or</text>
+<text x="106" y="246" font-size="13" fill="#222" text-anchor="end" font-weight="normal">bench supply</text>
+<text x="106" y="262" font-size="13" fill="#555" text-anchor="end" font-weight="normal">1.8–4.5 V</text>
+<text x="130" y="145" font-size="16" fill="#222" text-anchor="start" font-weight="bold">+</text>
+<line x1="120" y1="110" x2="160" y2="110" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<rect x="160" y="100" width="46" height="20" rx="3" fill="#fff4e6" stroke="#d9480f" stroke-width="2"/>
+<text x="183" y="94" font-size="11" fill="#555" text-anchor="middle" font-weight="normal">PTC</text>
+<line x1="206" y1="110" x2="250" y2="110" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="250" cy="110" r="6" fill="#d9480f"/>
+<text x="244" y="96" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">star point</text>
+<line x1="250" y1="110" x2="250" y2="542" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<line x1="560" y1="160" x2="560" y2="542" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="250" cy="160" r="4" fill="#d9480f"/>
+<line x1="250" y1="160" x2="290" y2="160" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,160 298,160 304.1666666666667,167 316.5,153 328.8333333333333,167 341.1666666666667,153 353.5,167 365.83333333333337,153 372,160 380,160" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="148" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R0 0.1 Ω</text>
+<text x="335" y="182" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">300 mA range</text>
+<line x1="380" y1="160" x2="430" y2="160" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="160" r="4" fill="#1971c2"/>
+<line x1="410" y1="160" x2="410" y2="144" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="146" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s0</text>
+<line x1="430" y1="160" x2="442" y2="160" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="160" r="3" fill="#d9480f"/>
+<line x1="442" y1="160" x2="498" y2="148" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="160" r="3" fill="#d9480f"/>
+<line x1="498" y1="160" x2="510" y2="160" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="160" x2="560" y2="160" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="160" r="4" fill="#d9480f"/>
+<circle cx="272" cy="146" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="150" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">0</text>
+<circle cx="250" cy="212" r="4" fill="#d9480f"/>
+<line x1="250" y1="212" x2="290" y2="212" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,212 298,212 304.1666666666667,219 316.5,205 328.8333333333333,219 341.1666666666667,205 353.5,219 365.83333333333337,205 372,212 380,212" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="200" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R1 1 Ω</text>
+<text x="335" y="234" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">30 mA range</text>
+<line x1="380" y1="212" x2="430" y2="212" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="212" r="4" fill="#1971c2"/>
+<line x1="410" y1="212" x2="410" y2="196" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="198" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s1</text>
+<line x1="430" y1="212" x2="442" y2="212" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="212" r="3" fill="#d9480f"/>
+<line x1="442" y1="212" x2="498" y2="200" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="212" r="3" fill="#d9480f"/>
+<line x1="498" y1="212" x2="510" y2="212" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="212" x2="560" y2="212" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="212" r="4" fill="#d9480f"/>
+<circle cx="272" cy="198" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="202" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">1</text>
+<circle cx="250" cy="264" r="4" fill="#d9480f"/>
+<line x1="250" y1="264" x2="290" y2="264" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,264 298,264 304.1666666666667,271 316.5,257 328.8333333333333,271 341.1666666666667,257 353.5,271 365.83333333333337,257 372,264 380,264" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="252" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R2 10 Ω</text>
+<text x="335" y="286" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">3 mA range</text>
+<line x1="380" y1="264" x2="430" y2="264" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="264" r="4" fill="#1971c2"/>
+<line x1="410" y1="264" x2="410" y2="248" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="250" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s2</text>
+<line x1="430" y1="264" x2="442" y2="264" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="264" r="3" fill="#d9480f"/>
+<line x1="442" y1="264" x2="498" y2="252" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="264" r="3" fill="#d9480f"/>
+<line x1="498" y1="264" x2="510" y2="264" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="264" x2="560" y2="264" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="264" r="4" fill="#d9480f"/>
+<circle cx="272" cy="250" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="254" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">2</text>
+<circle cx="250" cy="316" r="4" fill="#d9480f"/>
+<line x1="250" y1="316" x2="290" y2="316" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,316 298,316 304.1666666666667,323 316.5,309 328.8333333333333,323 341.1666666666667,309 353.5,323 365.83333333333337,309 372,316 380,316" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="304" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R3 100 Ω</text>
+<text x="335" y="338" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">300 µA range</text>
+<line x1="380" y1="316" x2="430" y2="316" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="316" r="4" fill="#1971c2"/>
+<line x1="410" y1="316" x2="410" y2="300" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="302" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s3</text>
+<line x1="430" y1="316" x2="442" y2="316" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="316" r="3" fill="#d9480f"/>
+<line x1="442" y1="316" x2="498" y2="304" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="316" r="3" fill="#d9480f"/>
+<line x1="498" y1="316" x2="510" y2="316" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="316" x2="560" y2="316" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="316" r="4" fill="#d9480f"/>
+<circle cx="272" cy="302" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="306" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">3</text>
+<circle cx="250" cy="368" r="4" fill="#d9480f"/>
+<line x1="250" y1="368" x2="290" y2="368" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,368 298,368 304.1666666666667,375 316.5,361 328.8333333333333,375 341.1666666666667,361 353.5,375 365.83333333333337,361 372,368 380,368" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="356" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R4 1 kΩ</text>
+<text x="335" y="390" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">30 µA range</text>
+<line x1="380" y1="368" x2="430" y2="368" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="368" r="4" fill="#1971c2"/>
+<line x1="410" y1="368" x2="410" y2="352" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="354" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s4</text>
+<line x1="430" y1="368" x2="442" y2="368" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="368" r="3" fill="#d9480f"/>
+<line x1="442" y1="368" x2="498" y2="356" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="368" r="3" fill="#d9480f"/>
+<line x1="498" y1="368" x2="510" y2="368" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="368" x2="560" y2="368" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="368" r="4" fill="#d9480f"/>
+<circle cx="272" cy="354" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="358" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">4</text>
+<circle cx="250" cy="420" r="4" fill="#d9480f"/>
+<line x1="250" y1="420" x2="290" y2="420" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,420 298,420 304.1666666666667,427 316.5,413 328.8333333333333,427 341.1666666666667,413 353.5,427 365.83333333333337,413 372,420 380,420" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="408" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R5 10 kΩ</text>
+<text x="335" y="442" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">3 µA range</text>
+<line x1="380" y1="420" x2="430" y2="420" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="420" r="4" fill="#1971c2"/>
+<line x1="410" y1="420" x2="410" y2="404" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="406" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s5</text>
+<line x1="430" y1="420" x2="442" y2="420" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="420" r="3" fill="#d9480f"/>
+<line x1="442" y1="420" x2="498" y2="408" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="420" r="3" fill="#d9480f"/>
+<line x1="498" y1="420" x2="510" y2="420" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="420" x2="560" y2="420" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="420" r="4" fill="#d9480f"/>
+<circle cx="272" cy="406" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="410" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">5</text>
+<circle cx="250" cy="472" r="4" fill="#d9480f"/>
+<line x1="250" y1="472" x2="290" y2="472" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<polyline points="290,472 298,472 304.1666666666667,479 316.5,465 328.8333333333333,479 341.1666666666667,465 353.5,479 365.83333333333337,465 372,472 380,472" fill="none" stroke="#d9480f" stroke-width="2" stroke-linejoin="round"/>
+<text x="335" y="460" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">R6 100 kΩ</text>
+<text x="335" y="494" font-size="10" fill="#777" text-anchor="middle" font-weight="normal">300 nA range</text>
+<line x1="380" y1="472" x2="430" y2="472" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="410" cy="472" r="4" fill="#1971c2"/>
+<line x1="410" y1="472" x2="410" y2="456" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="414" y="458" font-size="12" fill="#1971c2" text-anchor="start" font-weight="bold">s6</text>
+<line x1="430" y1="472" x2="442" y2="472" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="442" cy="472" r="3" fill="#d9480f"/>
+<line x1="442" y1="472" x2="498" y2="460" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<circle cx="498" cy="472" r="3" fill="#d9480f"/>
+<line x1="498" y1="472" x2="510" y2="472" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="510" y1="472" x2="560" y2="472" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="472" r="4" fill="#d9480f"/>
+<circle cx="272" cy="458" r="9" fill="#fff" stroke="#adb5bd"/>
+<text x="272" y="462" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">6</text>
+<text x="470" y="142" font-size="11" fill="#222" text-anchor="middle" font-weight="bold">Q0 P-FET</text>
+<text x="470" y="194" font-size="11" fill="#222" text-anchor="middle" font-weight="bold">Q1 P-FET</text>
+<rect x="436" y="234" width="84" height="260" rx="6" fill="none" stroke="#495057" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="472" y="510" font-size="11" fill="#495057" text-anchor="middle" font-weight="bold">TMUX1108 #2</text>
+<text x="472" y="523" font-size="11" fill="#495057" text-anchor="middle" font-weight="normal">current mux</text>
+<line x1="250" y1="542" x2="380" y2="542" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<polygon points="380,535 380,549 392,542" fill="#d9480f"/>
+<line x1="392" y1="535" x2="392" y2="549" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="392" y1="542" x2="560" y2="542" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="250" y1="568" x2="380" y2="568" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<polygon points="392,561 392,575 380,568" fill="#d9480f"/>
+<line x1="380" y1="561" x2="380" y2="575" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="392" y1="568" x2="560" y2="568" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="250" y1="542" x2="250" y2="568" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<line x1="560" y1="542" x2="560" y2="568" stroke="#d9480f" stroke-width="2" stroke-linecap="round"/>
+<text x="405" y="592" font-size="11" fill="#777" text-anchor="middle" font-weight="normal">BAS116 clamp (backstop only)</text>
+<line x1="560" y1="160" x2="560" y2="110" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<line x1="560" y1="110" x2="1180" y2="110" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<circle cx="560" cy="110" r="5" fill="#d9480f"/>
+<text x="568" y="100" font-size="12" fill="#d9480f" text-anchor="start" font-weight="bold">DUT_OUT</text>
+<rect x="1180" y="80" width="160" height="110" rx="6" fill="#fff4e6" stroke="#d9480f" stroke-width="2"/>
+<text x="1260" y="110" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">DUT</text>
+<text x="1260" y="132" font-size="11" fill="#555" text-anchor="middle" font-weight="normal">(your board, with its</text>
+<text x="1260" y="146" font-size="11" fill="#555" text-anchor="middle" font-weight="normal">own decoupling C)</text>
+<line x1="1260" y1="190" x2="1260" y2="650" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<line x1="120" y1="650" x2="1260" y2="650" stroke="#d9480f" stroke-width="3" stroke-linecap="round"/>
+<text x="700" y="644" font-size="12" fill="#777" text-anchor="middle" font-weight="normal">ground: DUT, probe and analyzer share it (high-side sensing)</text>
+<circle cx="120" cy="650" r="4" fill="#d9480f"/>
+<circle cx="1260" cy="650" r="4" fill="#d9480f"/>
+<circle cx="330" cy="98" r="13" fill="#212529"/>
+<text x="330" y="103" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+<rect x="600" y="160" width="110" height="200" rx="6" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="655" y="182" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">TMUX1108 #1</text>
+<text x="655" y="198" font-size="12" fill="#222" text-anchor="middle" font-weight="normal">sense mux</text>
+<text x="594" y="226" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s0</text>
+<line x1="596" y1="218" x2="600" y2="218" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="244" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s1</text>
+<line x1="596" y1="236" x2="600" y2="236" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="262" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s2</text>
+<line x1="596" y1="254" x2="600" y2="254" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="280" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s3</text>
+<line x1="596" y1="272" x2="600" y2="272" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="298" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s4</text>
+<line x1="596" y1="290" x2="600" y2="290" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="316" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s5</text>
+<line x1="596" y1="308" x2="600" y2="308" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="594" y="334" font-size="12" fill="#1971c2" text-anchor="end" font-weight="bold">s6</text>
+<line x1="596" y1="326" x2="600" y2="326" stroke="#1971c2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="655" y="350" font-size="11" fill="#7048e8" text-anchor="middle" font-weight="bold">A2..A0</text>
+<polygon points="780,175 900,240.0 780,305" fill="#ebfbee" stroke="#2b8a3e" stroke-width="2"/>
+<text x="825.6" y="238.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">INA821</text>
+<text x="825.6" y="254.0" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">G = 10</text>
+<text x="788" y="217" font-size="16" fill="#222" text-anchor="start" font-weight="bold">+</text>
+<text x="788" y="273" font-size="18" fill="#222" text-anchor="start" font-weight="bold">−</text>
+<polyline points="780,213 760,213 760,140" fill="none" stroke="#1971c2" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="760" y="134" font-size="12" fill="#1971c2" text-anchor="middle" font-weight="bold">from star point</text>
+<polyline points="710,260 750,260 750,269 780,269" fill="none" stroke="#1971c2" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="830" y="325" font-size="11" fill="#555" text-anchor="middle" font-weight="normal">REF = 0.5 V</text>
+<circle cx="745" cy="150" r="13" fill="#212529"/>
+<text x="745" y="155" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+<line x1="900" y1="240" x2="960" y2="240" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<circle cx="930" cy="240" r="4" fill="#2b8a3e"/>
+<polygon points="960,190 1060,240.0 960,290" fill="#ebfbee" stroke="#2b8a3e" stroke-width="2"/>
+<text x="998.0" y="238.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">OPA365</text>
+<text x="998.0" y="254.0" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">× 13.4</text>
+<line x1="1060" y1="240" x2="1090" y2="240" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<circle cx="1070" cy="240" r="4" fill="#2b8a3e"/>
+<polyline points="1090,240 1098,240 1100.8333333333333,247 1106.5,233 1112.1666666666667,247 1117.8333333333333,233 1123.5,247 1129.1666666666667,233 1132,240 1140,240" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-linejoin="round"/>
+<text x="1115" y="220" font-size="11" fill="#555" text-anchor="middle" font-weight="normal">200 Ω</text>
+<line x1="1140" y1="240" x2="1180" y2="240" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<line x1="1160" y1="240" x2="1160" y2="262" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<line x1="1148" y1="262" x2="1172" y2="262" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<line x1="1148" y1="270" x2="1172" y2="270" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<text x="1178" y="272" font-size="11" fill="#555" text-anchor="start" font-weight="normal">2.2 nF</text>
+<text x="1185" y="244" font-size="12" fill="#2b8a3e" text-anchor="start" font-weight="bold"></text>
+<circle cx="1010" cy="170" r="13" fill="#212529"/>
+<text x="1010" y="175" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+<rect x="1180" y="300" width="290" height="250" rx="6" fill="#f8f9fa" stroke="#212529" stroke-width="2"/>
+<text x="1325" y="324" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">Logic Pro / Analog Discovery Pro</text>
+<circle cx="1180" cy="356" r="5" fill="#2b8a3e"/>
+<text x="1192" y="361" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">I_OUT</text>
+<text x="1285" y="361" font-size="11" fill="#444" text-anchor="start" font-weight="normal">analog: 0.5 V = 0, 4.5 V = full scale</text>
+<circle cx="1180" cy="394" r="5" fill="#2b8a3e"/>
+<text x="1192" y="399" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">V_DUT</text>
+<text x="1285" y="399" font-size="11" fill="#444" text-anchor="start" font-weight="normal">analog: DUT voltage ×1</text>
+<circle cx="1180" cy="432" r="5" fill="#7048e8"/>
+<text x="1192" y="437" font-size="13" fill="#7048e8" text-anchor="start" font-weight="bold">RANGE0..2</text>
+<text x="1285" y="437" font-size="11" fill="#444" text-anchor="start" font-weight="normal">digital: which shunt</text>
+<circle cx="1180" cy="470" r="5" fill="#7048e8"/>
+<text x="1192" y="475" font-size="13" fill="#7048e8" text-anchor="start" font-weight="bold">VALID</text>
+<text x="1285" y="475" font-size="11" fill="#444" text-anchor="start" font-weight="normal">digital: low for 1.5–4 µs per switch</text>
+<circle cx="1180" cy="508" r="5" fill="#7048e8"/>
+<text x="1192" y="513" font-size="13" fill="#7048e8" text-anchor="start" font-weight="bold">OVL</text>
+<text x="1285" y="513" font-size="11" fill="#444" text-anchor="start" font-weight="normal">digital: over 30 mA range</text>
+<polyline points="1180,240 1180,240" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="1172,240 1172,240" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="1180,240 1165,240 1165,356 1180,356" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="960,400 1050,435.0 960,470" fill="#ebfbee" stroke="#2b8a3e" stroke-width="2"/>
+<text x="994.2" y="433.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">OPA365</text>
+<text x="994.2" y="449.0" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">× 1</text>
+<line x1="960" y1="435" x2="930" y2="435" stroke="#d9480f" stroke-width="1.5" stroke-linecap="round"/>
+<text x="926" y="439" font-size="12" fill="#d9480f" text-anchor="end" font-weight="bold">DUT_OUT (via 10 kΩ)</text>
+<polyline points="1050,435 1120,435 1120,394 1180,394" fill="none" stroke="#2b8a3e" stroke-width="2" stroke-linejoin="round"/>
+<rect x="30" y="690" width="1440" height="410" rx="10" fill="#fbfbfd" stroke="#dee2e6" stroke-width="1"/>
+<text x="50" y="718" font-size="16" fill="#111" text-anchor="start" font-weight="bold">Range control</text>
+<rect x="50" y="740" width="430" height="140" rx="6" fill="#f8f9fa" stroke="#868e96" stroke-width="2"/>
+<text x="70" y="764" font-size="13" fill="#222" text-anchor="start" font-weight="bold">Power (from USB-C 5 V)</text>
+<text x="70" y="790" font-size="12" fill="#444" text-anchor="start" font-weight="normal">MT3608 boost → +9 V, charge pump → −7.5 V: INA821 rails</text>
+<text x="70" y="812" font-size="12" fill="#444" text-anchor="start" font-weight="normal">LP2985 → +5.0 V: OPA365s, muxes, 0.5 V reference</text>
+<text x="70" y="834" font-size="12" fill="#444" text-anchor="start" font-weight="normal">ME6211 → +3.3 V: RP2040, comparators, logic</text>
+<text x="70" y="856" font-size="12" fill="#444" text-anchor="start" font-weight="normal">74LVC2G04 runs from V_IN: P-FET gates swing 0…V_IN</text>
+<rect x="610" y="740" width="220" height="150" rx="6" fill="#ebfbee" stroke="#2b8a3e" stroke-width="2"/>
+<text x="720" y="762" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">TLV3502 comparators</text>
+<text x="624" y="790" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">UP</text>
+<text x="672" y="790" font-size="11" fill="#444" text-anchor="start" font-weight="normal">&gt; 90 % of full scale</text>
+<text x="624" y="816" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">NEG</text>
+<text x="672" y="816" font-size="11" fill="#444" text-anchor="start" font-weight="normal">&lt; −10 % (reverse)</text>
+<text x="624" y="842" font-size="13" fill="#2b8a3e" text-anchor="start" font-weight="bold">DN</text>
+<text x="672" y="842" font-size="11" fill="#444" text-anchor="start" font-weight="normal">&lt; 8 % of full scale</text>
+<text x="602" y="819" font-size="12" fill="#2b8a3e" text-anchor="end" font-weight="bold">OPA365 out ÷ 2</text>
+<line x1="606" y1="811" x2="610" y2="811" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<rect x="610" y="910" width="220" height="60" rx="6" fill="#fff5f5" stroke="#c92a2a" stroke-width="2"/>
+<text x="624" y="935" font-size="13" fill="#c92a2a" text-anchor="start" font-weight="bold">JUMP</text>
+<text x="672" y="935" font-size="11" fill="#444" text-anchor="start" font-weight="normal">&gt; 300 % (big step)</text>
+<text x="672" y="954" font-size="11" fill="#444" text-anchor="start" font-weight="normal">fast path to the 30 mA range</text>
+<text x="602" y="948" font-size="12" fill="#2b8a3e" text-anchor="end" font-weight="bold">INA821 out ÷ 3</text>
+<line x1="606" y1="940" x2="610" y2="940" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>
+<circle cx="830" cy="732" r="13" fill="#212529"/>
+<text x="830" y="737" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">4</text>
+<rect x="900" y="910" width="140" height="60" rx="6" fill="#fff5f5" stroke="#c92a2a" stroke-width="2"/>
+<text x="970" y="934" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">74LVC1G74</text>
+<text x="970" y="952" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">latch</text>
+<line x1="830" y1="940" x2="900" y2="940" stroke="#c92a2a" stroke-width="2" stroke-linecap="round"/>
+<rect x="900" y="1000" width="140" height="60" rx="6" fill="#fff5f5" stroke="#c92a2a" stroke-width="2"/>
+<text x="970" y="1024" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">OR + 74LVC2G04</text>
+<text x="970" y="1042" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">gate drivers</text>
+<line x1="970" y1="970" x2="970" y2="1000" stroke="#c92a2a" stroke-width="2" stroke-linecap="round"/>
+<text x="892" y="1034" font-size="12" fill="#c92a2a" text-anchor="end" font-weight="bold">→ Q0, Q1 gates</text>
+<line x1="896" y1="1030" x2="900" y2="1030" stroke="#c92a2a" stroke-width="2" stroke-linecap="round"/>
+<text x="970" y="1082" font-size="11" fill="#c92a2a" text-anchor="middle" font-weight="normal" font-style="italic">no firmware in this path: Q1 on in ~80 ns</text>
+<rect x="1150" y="740" width="250" height="320" rx="6" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+<text x="1275" y="766" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">RP2040</text>
+<text x="1275" y="786" font-size="11" fill="#444" text-anchor="middle" font-weight="normal">core 1: 100 ns polling loop</text>
+<text x="1166" y="818" font-size="12" fill="#333" text-anchor="start" font-weight="normal">UP or NEG → up one range</text>
+<text x="1166" y="842" font-size="12" fill="#333" text-anchor="start" font-weight="normal">DN held max(20 µs, 3·R·C_DUT)</text>
+<text x="1166" y="866" font-size="12" fill="#333" text-anchor="start" font-weight="normal">   → down one range</text>
+<text x="1166" y="890" font-size="12" fill="#333" text-anchor="start" font-weight="normal">sets A2..A0 and the Q0/Q1</text>
+<text x="1166" y="914" font-size="12" fill="#333" text-anchor="start" font-weight="normal">   gates in one GPIO write</text>
+<text x="1166" y="938" font-size="12" fill="#333" text-anchor="start" font-weight="normal">VALID low while it settles</text>
+<text x="1166" y="962" font-size="12" fill="#333" text-anchor="start" font-weight="normal">core 0: USB settings, UF2</text>
+<polyline points="830,815 1150,815" fill="none" stroke="#7048e8" stroke-width="2" stroke-linejoin="round"/>
+<text x="990" y="808" font-size="11" fill="#7048e8" text-anchor="middle" font-weight="bold">UP  NEG  DN</text>
+<polyline points="1040,940 1150,940" fill="none" stroke="#7048e8" stroke-width="2" stroke-linejoin="round"/>
+<text x="1095" y="933" font-size="10" fill="#7048e8" text-anchor="middle" font-weight="normal">latched / clear</text>
+<polyline points="1150,1030 1040,1030" fill="none" stroke="#7048e8" stroke-width="2" stroke-linejoin="round"/>
+<text x="1095" y="1023" font-size="10" fill="#7048e8" text-anchor="middle" font-weight="normal">Q0 / Q1 request</text>
+<polyline points="1290,740 1290,550" fill="none" stroke="#7048e8" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="1360,740 1360,550" fill="none" stroke="#7048e8" stroke-width="2" stroke-linejoin="round"/>
+<text x="1282" y="712" font-size="12" fill="#7048e8" text-anchor="end" font-weight="bold">A2..A0 = range code → both muxes + analyzer</text>
+<text x="1368" y="712" font-size="11" fill="#7048e8" text-anchor="start" font-weight="normal">VALID, OVL</text>
+<circle cx="1290" cy="610" r="13" fill="#212529"/>
+<text x="1290" y="615" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">5</text>
+<circle cx="50" cy="1140" r="13" fill="#212529"/>
+<text x="50" y="1145" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+<text x="74" y="1145" font-size="13" fill="#222" text-anchor="start" font-weight="normal">The DUT's current flows through exactly one shunt, the one for the current range. Every range drops 30 mV at full scale.</text>
+<circle cx="50" cy="1174" r="13" fill="#212529"/>
+<text x="50" y="1179" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+<text x="74" y="1179" font-size="13" fill="#222" text-anchor="start" font-weight="normal">The sense mux taps that shunt's own node (Kelvin), so the switch's resistance is not part of the measurement.</text>
+<circle cx="50" cy="1208" r="13" fill="#212529"/>
+<text x="50" y="1213" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+<text x="74" y="1213" font-size="13" fill="#222" text-anchor="start" font-weight="normal">×134 total gain: 30 mV across the shunt becomes 0.5 to 4.5 V at I_OUT.</text>
+<circle cx="50" cy="1242" r="13" fill="#212529"/>
+<text x="50" y="1247" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">4</text>
+<text x="74" y="1247" font-size="13" fill="#222" text-anchor="start" font-weight="normal">Comparators pick the range: near the top → smaller shunt in ~0.8 µs; a big step → 30 mA range in hardware; low → bigger shunt after a hold.</text>
+<circle cx="50" cy="1276" r="13" fill="#212529"/>
+<text x="50" y="1281" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">5</text>
+<text x="74" y="1281" font-size="13" fill="#222" text-anchor="start" font-weight="normal">The range code is recorded next to I_OUT; reconstruct.py turns each sample into amps: I = (V − 0.5 V) / gain[range].</text>
+</svg>
