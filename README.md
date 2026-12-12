@@ -27,6 +27,7 @@ overflows, and reports the water temperature.
 - [`docs/enclosure.md`](docs/enclosure.md): watertight enclosure (O-ring, no epoxy) with CAD in [`hardware/mech/`](hardware/mech/)
 - **Parts JLC does not supply:** [`docs/bom-hand-parts.md`](docs/bom-hand-parts.md) (one BOM, all suppliers; CSV: [`hardware/bom_hand_parts.csv`](hardware/bom_hand_parts.csv))
 - **Schematic without KiCad:** [`docs/schematic.pdf`](docs/schematic.pdf) (zoomable, searchable) or [`docs/img/schematic.svg`](docs/img/schematic.svg) / [`.png`](docs/img/schematic.png) (shows in the browser)
+- [`hardware/current-probe/`](hardware/current-probe/): bench tool design: autoranging 0.1 µA–30 mA current front end for a Saleae Logic Pro / Analog Discovery Pro, with simulation and trace reconstruction
 - [`hardware/kicad/`](hardware/kicad/): KiCad 7 project (schematic rev C, routed 4-layer PCB)
 - [`hardware/bom_jlc.csv`](hardware/bom_jlc.csv): JLCPCB assembly BOM (generated; LCSC numbers still to be filled)
 - [`hardware/tools/gen_schematic.py`](hardware/tools/gen_schematic.py): regenerates the schematic and BOM
