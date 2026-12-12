@@ -42,7 +42,9 @@ OX, OY = 100.0, 50.0
 NOT_PLACED = ("E", "TP", "J1", "L1", "BZ", "#")
 ROT_FIX = {}          # e.g. {"SOT-23": 180} after checking the JLC preview
 # per part, from the JLC placement preview (2026-11-29): +90 = turn 90 deg CCW as seen in JLC's bottom view
-ROT_FIX_REF = {"U2": 90, "U4": 90, "U5": 90, "U1": 180}   # U1: JLC drew the ESP32 antenna at the wrong end
+# 2026-12-09: JLC's engineer confirmed U2 a further 180 deg and U7 90 deg CCW (their pin-1 dot on our pad 1; the
+# pin-1 silk marks were missing from that order's gerbers, so their first preview couldn't be checked)
+ROT_FIX_REF = {"U2": 270, "U4": 90, "U5": 90, "U1": 180, "U7": 90}   # U1: JLC drew the ESP32 antenna at the wrong end
 # JLC places each part by the centre of its pad field. Where KiCad's footprint origin is elsewhere (J2 USB-C:
 # origin 1.5 mm in front of the pads; U1 ESP32-S3-MINI-1: body centre, 2.55 mm from the pads because of the
 # antenna end) the model landed off the pads in the JLC preview (2026-11-29), so the CPL gives pad-field centres.

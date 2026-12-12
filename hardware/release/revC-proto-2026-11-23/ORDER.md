@@ -28,6 +28,11 @@ turned 180° so its antenna sits at the board's top edge, on its pad centre. The
 U1 (ESP32 module, antenna must overhang the top edge), U2 BQ51050B, U5 FDC1004, U7 LIS2DW12,
 D1 RGB LED, Q1 and U4. Fix any wrong one with
 `ROT_FIX` in `tools/jlc_outputs.py` and regenerate, or rotate it in JLC's editor.
+**Re-ordering this board?** Don't reuse the files in this folder: they are what the first order (2026-12) used, when
+JLC's engineer had to turn U2 (180°) and U7 (90°) by hand because the pin-1 silk marks were missing. Regenerate with
+`python3 hardware/tools/jlc_outputs.py <out> --variant=fdc|touch`: those gerbers carry the pin-1 dots and the CPL has
+the confirmed U2 / U7 rotations.
+
 Not assembled (hand fitted): battery, Qi coil (L1), piezo (BZ1), electrodes are copper only.
 Battery polarity: red wire to the square pad marked **+** under **BATT** (back silkscreen); meter the leads first.
 
