@@ -7,7 +7,7 @@ two analog signals plus a range code on digital lines. The analyzer records all 
 **Status: design and simulation only. No schematic or PCB yet, nothing built.** It's laid out for a small
 JLCPCB-assembled board (about 32 × 48 mm, 4 layers, every part SMD and on one side): see
 [Building it at JLCPCB](#building-it-at-jlcpcb) and [`bom_jlc.csv`](bom_jlc.csv). Part choices are checked against
-TI datasheets. LCSC stock is not checked: parts marked `find` in the BOM still need an LCSC number.
+TI datasheets. Every BOM line has an LCSC number, and all were in stock in JLC's parts library on 2026-12-12.
 
 | | |
 |---|---|
@@ -65,7 +65,7 @@ Approaches considered and dropped:
 
   sense 0..6 ──1k──► TMUX1108 #1 (sense mux) ──► INA−      both muxes: A2..A0 = range code
                                                            (same three RP2040 pins, also to the analyzer)
-                 INA821, G = 10, REF = 0.5 V ──► OPA365 ×13.4 ──► 200 Ω / 2 nF ──► I_OUT
+                 INA821, G = 10, REF = 0.5 V ──► OPA365 ×13.4 ──► 200 Ω/2.2 nF ─► I_OUT
                      │                               │
                      └─ ÷3 ─► JUMP comparator        ├─ ÷2 ─► UP / DN / NEG comparators
                               │ (3× full scale)      │        (90 % / 8 % / −10 % of full scale)
@@ -137,7 +137,7 @@ couple of nA, ~1 % of the 300 nA range.
 - **Stage 2: OPA365** (50 MHz, rail-to-rail, 5 V), non-inverting ×13.4 (12.4 k / 1.0 k) about VREF. Output: 0.5 V
   at zero, 4.5 V at full scale. It's linear down to −10 % of full scale, so small reverse currents show, and stays
   linear to ~110 % before the rail.
-- **Output filter** 200 Ω + 2.0 nF C0G (400 kHz pole). This is the anti-alias filter, and it isolates the cable.
+- **Output filter** 200 Ω + 2.2 nF C0G (360 kHz pole). This is the anti-alias filter, and it isolates the cable.
 - **VREF 0.500 V**: a divider from the 5 V analog rail, buffered by an OPA365. It needs no precision reference:
   VREF sets the zero point of both stages, so a VREF drift moves the output by ΔVREF, which is only
   ΔVREF / 134 referred to the shunt (~0.2 µV/°C).
@@ -146,7 +146,7 @@ couple of nA, ~1 % of the 300 nA range.
 
 ### Range control
 
-Four comparator channels (2× TLV3202, on 3.3 V):
+Four comparator channels (2× TLV3502, 4.5 ns, on 3.3 V):
 
 | Comparator | Watches | Trips at | Meaning |
 |---|---|---|---|
@@ -164,8 +164,7 @@ in the path. The firmware notices the latch, finishes the switch (mux, other gat
 makes the 30 mA range the power-up and reset state, so a crashed MCU leaves the probe in its lowest-burden range,
 not open.
 
-The comparators are TLV3202 (40 ns, dual), which JLC is more likely to stock than the 4.5 ns TLV3502. The
-TLV3502 is pin-compatible if a few tens of ns matter.
+The comparators are TLV3502 (dual, 4.5 ns, SOT-23-8). JLC had 4273 in stock against 201 of the slower TLV3202.
 
 ## Firmware (RP2040)
 
@@ -285,7 +284,7 @@ ground and the analyzer's ground (high-side sensing), so DUT, probe and analyzer
 ## Connections
 
 **DUT side:** two JST-PH 2-pin sockets: one for the LiPo or a bench supply lead, one for a short PH-to-PH lead
-to the DUT. A PTC (0.5 A hold) sits before the Kelvin point, so it adds burden (~10 mV at 30 mA) but not error.
+to the DUT. A PTC (0.5 A hold) sits before the Kelvin point, so it adds burden (5–20 mV at 30 mA; its resistance is 0.15–0.7 Ω) but not error.
 
 **Analyzer side:** 2×6 0.1" SMD header, every signal next to a ground pin. Outputs go through 33 Ω (logic) or 200 Ω
 (analog) series resistors.
@@ -414,16 +413,22 @@ plus Status and Note. About 25 ICs and transistors and 60 passives. The **chip c
 | 74LVC244 output buffer | a 33 Ω resistor array |
 | 2× BAV199 | 2× BAS116 (single diodes, which can actually be wired antiparallel) |
 
-**Status column:** `known` means the LCSC number is one this repo already uses or a common JLC basic part.
-`find` means it still needs choosing on jlcpcb.com/parts. Pick by the Note, and prefer basic parts. The ones to
-watch:
+**Status column:** basic or extended, and JLC's stock on 2026-12-12. Each line was matched by the manufacturer's
+part number in JLC's parts library. The board uses 36 extended part types, and JLC charges a setup fee per
+extended type per order (about $3 each at the time of writing), so expect roughly $100 of fees on top of the parts.
+Points to know:
 
-- **INA821** is the only part without a good stand-in. INA821ID is LCSC C1347371, a JLC extended part, but JLC
-  showed **0 in stock** on 2026-12-12. Either pre-order it through JLC's parts service, or check whether the WSON
-  INA821IDRGR is stocked. INA828 fits the same footprint but is slower (640 kHz,
-  1.2 V/µs), giving roughly 1.5 µs per up-step instead of 0.8 µs.
-- **TMUX1108**: TMUX1108RSV (QFN) is fine too. Don't swap in a generic 74HC4051: its leakage is ~100× higher.
-- **0.1 % 25 ppm thin-film 0603** resistors, which are usually extended parts.
+- **INA821:** use **INA821IDR, C2060822** (SOIC-8, 361 in stock). C1347371 is the same chip listed separately with
+  0 stock. If stock runs out, the MSOP-8 INA821IDGKR (C2870200, 2823 in stock) is the backup, but it needs the MSOP
+  footprint. INA828 fits the SOIC footprint but is slower (640 kHz, 1.2 V/µs, ~1.5 µs per up-step instead of 0.8 µs).
+- **TMUX1108PWR (C1021800):** 8121 in stock. Don't swap in a generic 74HC4051: its leakage is ~100× higher.
+- **JST PH connectors:** JLC doesn't stock genuine JST, so J2/J3 are XYECONN PH-compatible parts (C54582899, 3131
+  in stock).
+- **Shunts:** ranges 2–6 are Yageo 0.1 % 25 ppm thin film, all well stocked. The 1 Ω range-1 shunt is a 1 % thick
+  film basic part (200 ppm/°C). The gain calibration removes its tolerance, but a ±10 °C swing still moves range 1
+  by ±0.2 %. A 0.1 % 1206 thin-film part would remove that if it matters. Optional range 0 uses a Vishay WSL2512
+  (75 ppm/°C).
+- **Stock moves.** Recheck the INA821 and the connectors before ordering: they're the thinnest stock in the list.
 
-**Not done yet:** schematic capture, PCB layout and LCSC numbers for the `find` parts. This container has no
+**Not done yet:** schematic capture and PCB layout. This container has no
 KiCad, so the schematic needs a machine that has it.
