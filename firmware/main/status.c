@@ -48,14 +48,25 @@ static bool s_rail, s_init;
 static TaskHandle_t s_task;
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 
+static void set_duty(const uint32_t d[3])
+{
+    for (int i = 0; i < 3; i++) {
+        ledc_set_duty(LEDC_LOW_SPEED_MODE, CH[i], d[i]);
+        ledc_update_duty(LEDC_LOW_SPEED_MODE, CH[i]);
+    }
+}
+
 static void put(const pattern_t *p, float level)       // level 0..1 of the pattern's colour
 {
     const uint8_t rgb[3] = {p->r, p->g, p->b};
-    for (int i = 0; i < 3; i++) {
-        float v = s_quiet ? 0.f : level * level * GAIN[i] * rgb[i] / 255.f;   // square: closer to perceived
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, CH[i], (uint32_t)lroundf(v * LED_MAX));
-        ledc_update_duty(LEDC_LOW_SPEED_MODE, CH[i]);
-    }
+    uint32_t d[3];
+    for (int i = 0; i < 3; i++)
+        d[i] = (uint32_t)lroundf(level * level * GAIN[i] * rgb[i] / 255.f * LED_MAX);   // square: closer to perceived
+    // under the lock, so status_quiet() can't be overtaken by a write that read s_quiet just before it changed
+    taskENTER_CRITICAL(&s_mux);
+    if (s_quiet) d[0] = d[1] = d[2] = 0;
+    set_duty(d);
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 // wait up to ms, returning early (true) when the pattern changes
@@ -100,6 +111,7 @@ static void init(void)
                                    .timer_sel = LEDC_TIMER_2, .duty = 0, .hpoint = 0,
                                    .flags.output_invert = 1};     // the pin sinks: low = lit
         ledc_channel_config(&c);
+        gpio_sleep_sel_dis(PIN[i]);                    // keep driving through automatic light sleep (else it floats: dark)
     }
     xTaskCreate(task, "led", 2048, NULL, 3, &s_task);
 }
@@ -147,13 +159,14 @@ void status_battery(int pct)
 void status_quiet(bool quiet)
 {
     if (!s_init) return;
-    s_quiet = quiet;
     if (quiet) {                                       // dark now, from the caller (the conversion starts next)
-        for (int i = 0; i < 3; i++) {
-            ledc_set_duty(LEDC_LOW_SPEED_MODE, CH[i], 0);
-            ledc_update_duty(LEDC_LOW_SPEED_MODE, CH[i]);
-        }
+        static const uint32_t zero[3] = {0, 0, 0};
+        taskENTER_CRITICAL(&s_mux);
+        s_quiet = true;
+        set_duty(zero);
+        taskEXIT_CRITICAL(&s_mux);
     } else {
+        s_quiet = false;
         xTaskNotifyGive(s_task);                       // the task restores the pattern
     }
 }

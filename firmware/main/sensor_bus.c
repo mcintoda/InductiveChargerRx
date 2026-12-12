@@ -11,6 +11,9 @@ esp_err_t sensor_bus_acquire(i2c_master_bus_handle_t *bus)
 {
     if (s_refs++ == 0) {
         gpio_set_direction(PIN_SENSE_PWR, GPIO_MODE_OUTPUT);
+        // CONFIG_PM_SLP_DISABLE_GPIO floats every pin in automatic light sleep unless it opts out: the rail (and the
+        // FDC1004 mid-conversion) would drop each time the CPU idles in bath mode
+        gpio_sleep_sel_dis(PIN_SENSE_PWR);
         gpio_set_level(PIN_SENSE_PWR, 1);
         vTaskDelay(pdMS_TO_TICKS(3));                     // TMP117 1.5 ms, FDC1004 power-up
         i2c_master_bus_config_t cfg = {
