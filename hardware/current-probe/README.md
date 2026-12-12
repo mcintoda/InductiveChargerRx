@@ -4,20 +4,22 @@ A bench current probe: it goes in series with the DUT's supply (battery or bench
 two analog signals plus a range code on digital lines. The analyzer records all of them on one time base, and
 [`reconstruct.py`](reconstruct.py) merges them into one current trace that runs from 0.1 µA to 30 mA.
 
-**Status: design and simulation only. No schematic or PCB yet, nothing built.** Part choices are checked against
-TI datasheets; LCSC stock is not checked.
+**Status: design and simulation only. No schematic or PCB yet, nothing built.** It's laid out for a small
+JLCPCB-assembled board (about 32 × 48 mm, 4 layers, every part SMD and on one side): see
+[Building it at JLCPCB](#building-it-at-jlcpcb) and [`bom_jlc.csv`](bom_jlc.csv). Part choices are checked against
+TI datasheets. LCSC stock is not checked: parts marked `find` in the BOM still need an LCSC number.
 
 | | |
 |---|---|
 | Current | ±30 mA continuous, 7 decade ranges from 300 nA to 300 mA full scale (300 mA range optional) |
 | Resolution | ~0.3 nA rms at full bandwidth in the 300 nA range; **0.1 µA is ~2 % of one range's span, not its noise floor** |
-| Burden | ≤ 31 mV steady at any current up to 30 mA. Brief peaks during range changes: 35 mV (10 µF on the DUT), 96 mV (1 µF), 162 mV (0.1 µF), simulated |
+| Burden | ≤ 38 mV steady at any current up to 30 mA (30 mV across the shunt plus the switch). Brief peaks during range changes: 36 mV (10 µF on the DUT), 105 mV (1 µF), 171 mV (0.1 µF), simulated |
 | Range switching | Up one decade in ~0.8 µs; 3 µA → 30 mA range in 2.4 µs (10 µF on the DUT). With 0.1 µF the hardware JUMP path gets there 0.6 µs after the step. Down-steps wait a hold time set by the DUT's capacitance (all simulated) |
 | Bandwidth | ~370 kHz analog, every range. Also see [The DUT's capacitor](#the-duts-capacitor-the-limit-that-matters) |
-| DUT voltage | 0 to 4.5 V operating (input stage common-mode range is −0.5 to +5.0 V), 6 V absolute |
+| DUT voltage | 1.8 to 4.5 V for every range. Below 1.8 V the P-FET ranges (30 mA, 300 mA) can't turn on, so 3 mA is the top. 6 V absolute |
 | Outputs | `I_OUT` 0.5 V (zero) to 4.5 V (full scale of the active range); `V_DUT` ×1; `RANGE0..2`, `VALID`, `OVL` as 3.3 V logic |
 | Instruments | Uses 2 analog + 5 digital channels: Logic Pro 8/16, ADP3450, ADP3250, ADP2230 all fit |
-| Power | USB-C, 5 V; an RP2040 does the range control and the USB settings/calibration link |
+| Power | USB-C, 5 V, ~40 mA; an RP2040 does the range control, the USB settings link and the firmware updates (drag-and-drop UF2, no programmer needed) |
 
 ## Why one "10 mA range" can't resolve 0.1 µA, and what this does instead
 
@@ -47,68 +49,87 @@ Approaches considered and dropped:
 ## Architecture
 
 ```
- V_IN (battery / bench supply)                                            DUT
-  ──PTC──┬───────────────────────────── Kelvin star point ──────┬──── … ────┐
-         │TVS                                                   │           │
-         ┴                     ┌───────┬───────┬─── … ─────┐    │ INA+      │
-                               R1      R2      R3          R6   │           │
-                              1Ω     10Ω    100Ω   …    100kΩ   │           │
-                     sense 1 ─┤      ┤       ┤             ┤    │           │
-                               │      │       │             │    │           │
-                              Q1     Q2      Q3     …      Q6   (N-FETs, gate drivers
-                               │      │       │             │     from +8.5 V)
-                               └──────┴───────┴──── … ──────┴────┬─── DUT_OUT ──┘
-              clamp: 2× low-leakage diode pairs, V_IN ↔ DUT_OUT ─┘
-                                                                   │
-  sense 0..6 ──1k──► TMUX1108 8:1 (address = range code) ──► INA−  │
-                                                                   ▼
+ V_IN (battery / bench supply)                                                       DUT
+  ──PTC──┬──────────────────────── Kelvin star point ─────────────────┬──── … ──────┐
+         │TVS                                                         │ INA+         │
+         ┴         ┌───────┬────────┬────────┬── … ──┐               │              │
+                   R1      R2       R3       R4      R6               │              │
+                  1Ω     10Ω     100Ω      1kΩ …  100kΩ              │              │
+       sense 1 ───┤      ┤        ┤        ┤       ┤ ─── sense 2..6   │              │
+                   │      │        │        │       │                 │              │
+                  Q1     S2 ───── S3 ───── S4 … ── S6  TMUX1108 #2    │              │
+                (P-FET)   └─────── current mux, D ──┐  (current path) │              │
+                   │                                │                 │              │
+                   └────────────────────────────────┴───── DUT_OUT ───┴──────────────┘
+                     clamp: 2× BAS116 antiparallel, V_IN ↔ DUT_OUT
+
+  sense 0..6 ──1k──► TMUX1108 #1 (sense mux) ──► INA−      both muxes: A2..A0 = range code
+                                                           (same three RP2040 pins, also to the analyzer)
                  INA821, G = 10, REF = 0.5 V ──► OPA365 ×13.4 ──► 200 Ω / 2 nF ──► I_OUT
                      │                               │
                      └─ ÷3 ─► JUMP comparator        ├─ ÷2 ─► UP / DN / NEG comparators
                               │ (3× full scale)      │        (90 % / 8 % / −10 % of full scale)
                               ▼                      ▼
-                   74LVC1G74 latch ─OR─► Q1 gate   RP2040 core 1 polling loop ──► gates, mux address,
-                    (no firmware in this path)                                    RANGE0..2, VALID, OVL
+                74LVC1G74 latch ─OR─► 74LVC2G04 ─► Q1    RP2040 core 1 ──► Q0/Q1 gates, A2..A0,
+                (no firmware in this path; inverter       polling loop       VALID, OVL
+                 powered from V_IN)
   DUT_OUT ──10k──► OPA365 ×1 ──► V_DUT
 ```
 
 ### Shunt bank: parallel branches, Kelvin-sensed through a mux
 
-Each range is a branch from the V_IN star point to DUT_OUT: one shunt in series with one N-FET. Exactly one branch
-conducts, except for a 100 ns overlap during a range change (make-before-break), so the DUT never loses supply.
+Each range is a branch from the V_IN star point to DUT_OUT: one shunt in series with one switch. Only one branch
+conducts, apart from short overlaps during range changes. The two high-current ranges switch with P-FETs. The five
+low ranges (≤ 3 mA) switch through a second TMUX1108 used as a current mux. Its 2.5 Ω on-resistance costs ≤ 7.5 mV
+there, and it's rated 50–60 mA continuous and 160–300 mA peak, plenty for transients.
 
 The instrumentation amp reads the **shunt alone**. INA+ goes to the star point. INA− goes to the node between the
-selected shunt and its FET, chosen by an 8:1 mux. Only the INA's input bias current (≤ 0.5 nA) flows through the
-mux, so the mux's 2.5 Ω and the FET's Rds(on) are outside the measurement. Gain then depends only on the shunt
-and the gain resistors, at any temperature.
+selected shunt and its switch, chosen by the sense mux. Only the INA's input bias current (≤ 0.5 nA) flows through
+the sense mux, so neither mux's resistance nor the FET's Rds(on) is part of the measurement. Gain then depends only
+on the shunt and the gain resistors, at any temperature.
 
-The mux address lines **are** the range code, and the same three signals (buffered) go to the analyzer. What the
-analyzer logs is, by construction, what the amplifier was looking at.
+**Both muxes share the same three address lines, and those lines are the range code.** The same signals go to the
+analyzer through 33 Ω resistors, so what the analyzer logs is, by construction, what the amplifier was looking at.
+Codes 0 and 1 address unconnected inputs on the current mux, so in the FET ranges no low-range branch conducts.
 
-| Code | Shunt | Full scale | FET | Notes |
+| Code | Shunt | Full scale | Switch | Notes |
 |---|---|---|---|---|
-| 0 | 0.1 Ω 1 % 1 W 2512 | 300 mA | AO3400A | Optional, not fitted by default (see [Limits](#limits-and-options)) |
-| 1 | 1 Ω 0.5 % 1206 0.5 W | 30 mA | AO3400A | Power-up default and overload range |
-| 2 | 10 Ω 0.1 % 25 ppm | 3 mA | AO3400A | |
-| 3 | 100 Ω 0.1 % 25 ppm | 300 µA | 2N7002 | |
-| 4 | 1 kΩ 0.1 % 25 ppm | 30 µA | 2N7002 | |
-| 5 | 10 kΩ 0.1 % 25 ppm | 3 µA | 2N7002 | |
-| 6 | 100 kΩ 0.1 % 25 ppm | 300 nA | 2N7002 | Guard ring, see [Layout](#layout) |
+| 0 | 0.1 Ω 1 % 2512 | 300 mA | AO3401A | Optional, not fitted by default (see [Limits](#limits-and-options)) |
+| 1 | 1 Ω 1 % 1206 | 30 mA | AO3401A | Power-up default and overload range |
+| 2 | 10 Ω 0.1 % 25 ppm 0603 | 3 mA | current mux S2 | |
+| 3 | 100 Ω 0.1 % 25 ppm 0603 | 300 µA | current mux S3 | |
+| 4 | 1 kΩ 0.1 % 25 ppm 0603 | 30 µA | current mux S4 | |
+| 5 | 10 kΩ 0.1 % 25 ppm 0603 | 3 µA | current mux S5 | |
+| 6 | 100 kΩ 0.1 % 25 ppm 0603 | 300 nA | current mux S6 | Guard ring, see [Layout](#layout) |
 
-Every range is 30 mV at full scale, which keeps the burden the same everywhere. The FET sources face the DUT. The
-gate drive is 8.5 V, so Vgs ≥ 4.3 V at a 4.2 V DUT and 8.5 V at 0 V. Off-state Vgs is −V_DUT, within the ±12 V
-(AO3400A) and ±20 V (2N7002) ratings. The 2N7002's lower capacitance keeps gate-charge injection small in the
-sensitive ranges. Its 3 Ω Rds(on) costs only microvolts there.
+Every range is 30 mV at full scale, so the burden is about the same in every range (30–38 mV with the switch).
 
-**Clamp:** two antiparallel pairs of low-leakage diodes (BAV199 class) across the bank. They stay well below
-1 pA at the ≤ 30 mV normal bank voltage and only conduct (~0.5–0.8 V) if something outruns the range switching.
-In simulation they never had to conduct. They also keep the DUT powered, at ~0.7 V burden, if the board loses
-its own power while the DUT is running.
+**P-FET drive without a gate rail.** Q0 and Q1 have their sources on the shunt side. Each gate is driven by one
+half of a 74LVC2G04 whose supply pin is V_IN itself (taken upstream of the Kelvin point, so its microamps aren't
+measured). The gate therefore swings between 0 V (on, Vgs = −V_IN) and V_IN (off), whatever the DUT voltage is.
+That replaces the old +8.5 V rail and four UCC27524 drivers. The cost is the 1.8 V minimum: the 74LVC is rated
+from 1.65 V, and the AO3401A's Vgs(th) is −1.3 V at most. A 100 kΩ pull-up to V_IN on the range-1 driver input
+keeps Q1 on whenever the probe has no USB power. The 74LVC1G32 driving that input has partial-power-down outputs
+(Ioff), so it doesn't drag the pull-up down.
+
+**Switching order** (the address and the gates come from the same RP2040 GPIO write):
+
+- Between two mux ranges, the mux breaks before it makes. The gap is a few ns, which the DUT's capacitor rides
+  through: 30 mA for 10 ns from 0.1 µF is a 3 mV dip. The clamp diodes catch a DUT with no capacitance at all.
+- Into a FET range: the FET turns on, then 100 ns later the address moves (the current mux opens).
+- Out of a FET range into range 2: the address moves (the current mux closes), then the FET turns off 100 ns later.
+  So that boundary is make-before-break in both directions.
+
+**Clamp:** two antiparallel BAS116 low-leakage diodes across the bank. They pass well under 1 pA at the ≤ 30 mV
+normal bank voltage and only conduct (~0.5–0.8 V) if something outruns the range switching. In simulation they
+never had to conduct. Don't substitute 1N4148s: their saturation current is ~1000× higher, which at 30 mV is a
+couple of nA, ~1 % of the 300 nA range.
 
 ### Amplifier chain
 
-- **INA821**, G = 10 (R_G = 5.49 kΩ 0.1 %), rails **+7.0 V / −2.5 V**. Its input common-mode range is (V−)+2 to
-  (V+)−2, i.e. −0.5 to +5.0 V, so any DUT voltage from 0 to 4.5 V works. Datasheet figures: 0.15 nA typical bias
+- **INA821**, G = 10 (R_G = 5.49 kΩ 0.1 %), rails **+9 V / about −7.5 V**, both RC-filtered (47 Ω + 10 µF) straight
+  off the boost converter. The INA821's ~110 dB supply rejection makes LDOs unnecessary. Its input common-mode range
+  is (V−)+2 to (V+)−2, i.e. about −5.5 to +7 V, which covers every DUT voltage with room to spare. Datasheet figures: 0.15 nA typical bias
   current (0.5 nA max), 970 kHz bandwidth at G = 10, 7 nV/√Hz, CMRR ≥ 110 dB at G = 10. At 4.2 V common mode that
   CMRR is ≤ 13 µV, a fixed offset that calibration removes. It's the fastest of the low-bias-current TI INAs:
   INA828 is 640 kHz and 1.2 V/µs. INA849/851 are faster but have 5–20 nA bias current, which is 2–7 % of the
@@ -125,7 +146,7 @@ its own power while the DUT is running.
 
 ### Range control
 
-Four TLV3502 comparator channels (4.5 ns, on 3.3 V):
+Four comparator channels (2× TLV3202, on 3.3 V):
 
 | Comparator | Watches | Trips at | Meaning |
 |---|---|---|---|
@@ -138,12 +159,13 @@ The ranges are a decade apart. The 8 % down threshold lands at 80 % of the next 
 threshold, so a steady current can't bounce between two ranges.
 
 JUMP presets a 74LVC1G74 flip-flop. Its output is ORed (74LVC1G32) into the 30 mA branch's gate driver, so a
-current step from sleep to full load turns on the 1 Ω branch in ~50 ns plus amplifier delay, with no firmware in
-the path. The firmware notices the latch, finishes the switch (mux, other gates) and clears it. The same pull-up
+current step from sleep to full load turns on the 1 Ω branch ~80 ns after the comparator sees it, with no firmware
+in the path. The firmware notices the latch, finishes the switch (mux, other gates) and clears it. The same pull-up
 makes the 30 mA range the power-up and reset state, so a crashed MCU leaves the probe in its lowest-burden range,
 not open.
 
-Gate drivers: 4× UCC27524 (dual, 13 ns, 4.5–18 V) on the +8.5 V rail, with 47 Ω gate resistors.
+The comparators are TLV3202 (40 ns, dual), which JLC is more likely to stock than the 4.5 ns TLV3502. The
+TLV3502 is pin-compatible if a few tens of ns matter.
 
 ## Firmware (RP2040)
 
@@ -152,20 +174,20 @@ command line: `auto`, `lock <k>`, `min <k>` / `max <k>`, `cdut <farads>`, `hold 
 range logic, as simulated in [`sim_autorange.py`](sim_autorange.py):
 
 ```c
+// set_range() writes A2..A0 and the Q0/Q1 gate requests in one SIO write, then does the
+// FET-overlap step described above (100 ns later) when a P-FET range is involved.
 for (;;) {
     in = sio_hw->gpio_in;
-    if (in & JUMP_LATCHED) {                 // hardware already turned on range 1
-        set_gate(1, 1); set_mux(1); all_gates_off_except(1); clear_latch();
+    if (in & JUMP_LATCHED) {                 // hardware already turned Q1 on
+        set_range(1); clear_latch();
         blank(T_BLANK_UP); lock_up(T_LOCK_UP); code = 1;
     } else if ((in & (UP | NEG)) && code > top && now >= lock_up_until) {
-        set_gate(code - 1, 1); wait(T_MAKE);  // make before break
-        set_mux(code - 1); set_gate(code, 0); code--;
+        set_range(--code);
         blank(T_BLANK_UP); lock_up(T_LOCK_UP);
     } else if ((in & DN) && code < bottom && now >= valid_until) {
         if (!dn_since) dn_since = now;
         else if (now - dn_since >= max(T_HOLD, 3 * R[code] * C_SET)) {
-            set_gate(code + 1, 1); wait(T_MAKE);
-            set_gate(code, 0); set_mux(code + 1); code++;
+            set_range(++code);
             blank(T_BLANK_DN); dn_since = 0;
         }
     } else if (!(in & DN)) dn_since = 0;
@@ -174,7 +196,7 @@ for (;;) {
 
 | Constant | Value | Why |
 |---|---|---|
-| T_MAKE | 100 ns | overlap so the DUT is never open-circuit |
+| T_MAKE | 100 ns | FET overlap at the range 1 ↔ 2 (and 0 ↔ 1) boundary |
 | T_LOCK_UP | 600 ns | the INA settles before UP is trusted again; sets the ~0.8 µs per decade |
 | T_BLANK_UP / T_BLANK_DN | 1.5 µs / 4 µs | `VALID` low; software bridges these samples |
 | T_HOLD | 20 µs | minimum time below 8 % before stepping down: rides through short gaps in bursty loads |
@@ -225,10 +247,10 @@ From [`budget.py`](budget.py) (INA821 voltage and current noise plus shunt therm
 
 | Code | Shunt | Full scale | Burden at FS | Noise, full BW (rms) | Noise, 1 kHz BW | Logic Pro LSB | ADP LSB | R·C at 10 µF |
 |---|---|---|---|---|---|---|---|---|
-| 0 (opt.) | 100 mΩ | 300 mA | 39 mV | 72.8 µA | 3.79 µA | 366 µA | 45.8 µA | 1 µs |
-| 1 | 1 Ω | 30 mA | 30.9 mV | 7.28 µA | 379 nA | 36.6 µA | 4.58 µA | 10 µs |
-| 2 | 10 Ω | 3 mA | 30.1 mV | 729 nA | 37.9 nA | 3.66 µA | 458 nA | 100 µs |
-| 3 | 100 Ω | 300 µA | 30.9 mV | 73.5 nA | 3.82 nA | 366 nA | 45.8 nA | 1 ms |
+| 0 (opt.) | 100 mΩ | 300 mA | 48 mV | 72.8 µA | 3.79 µA | 366 µA | 45.8 µA | 1 µs |
+| 1 | 1 Ω | 30 mA | 31.8 mV | 7.28 µA | 379 nA | 36.6 µA | 4.58 µA | 10 µs |
+| 2 | 10 Ω | 3 mA | 37.5 mV | 729 nA | 37.9 nA | 3.66 µA | 458 nA | 100 µs |
+| 3 | 100 Ω | 300 µA | 30.8 mV | 73.5 nA | 3.82 nA | 366 nA | 45.8 nA | 1 ms |
 | 4 | 1 kΩ | 30 µA | 30.1 mV | 7.91 nA | 411 pA | 36.6 nA | 4.58 nA | 10 ms |
 | 5 | 10 kΩ | 3 µA | 30 mV | 1.22 nA | 63.6 pA | 3.66 nA | 458 pA | 100 ms |
 | 6 | 100 kΩ | 300 nA | 30 mV | 333 pA | 17.3 pA | 366 pA | 45.8 pA | 1 s |
@@ -237,8 +259,8 @@ From [`budget.py`](budget.py) (INA821 voltage and current noise plus shunt therm
   1.5 % per code. Averaging improves on that, because the analog noise dithers. With an ADP the analog noise
   dominates. The ADP's span is assumed here to be 10 V, so check your model's input ranges.
 - **Leakage into the 300 nA range** (bypasses or adds to the shunt current): INA821 bias 0.15 nA typ / 0.5 nA max;
-  TMUX1108 0.003 nA typ / 0.75 nA max over temperature; six off FETs and the clamp diodes at ≤ 30 mV, typically
-  tens of pA. That's ~0.2 nA typical, mostly static, so the open-circuit zero calibration removes it.
+  two TMUX1108s 0.003 nA typ / 0.75 nA max each over temperature; the two off P-FETs and the clamp diodes at
+  ≤ 30 mV, typically tens of pA. That's ~0.2 nA typical, mostly static, so the open-circuit zero calibration removes it.
   Worst case uncalibrated ~1.5 nA (0.5 % of full scale).
 - **Offset**: INA821 ≤ 35 µV + 400 µV/G = 75 µV referred to input (0.25 % of full scale) before calibration;
   ~1 µV/°C afterwards.
@@ -249,25 +271,24 @@ From [`budget.py`](budget.py) (INA821 voltage and current noise plus shunt therm
 ## Power
 
 ```
-USB-C 5 V ─┬─ AP2112K-3.3 ─────────────── RP2040, flash, comparators, LVC logic
-           └─ TPS65131 ─┬─ +8.5 V ─ π filter ─ UCC27524 gate drivers
-              (boost +   ├─ +8.5 V ─ TPS7A4901 ─ +7.0 V_A ─┬─ INA821 V+
-               inverter) │                                 └─ LP2985-5.0 ─ +5.0 V_A: OPA365s, TMUX1108, VREF
-                         └─ −3.3 V ─ TPS7A3001 ─ −2.5 V_A ─ INA821 V−
+USB-C 5 V ─┬─ ME6211C33 ───────────────────── RP2040, flash, comparators, LVC logic
+           └─ MT3608 boost ─┬─ +9 V ─ 47 Ω/10 µF ─────────── INA821 V+
+                            ├─ +9 V ─ LP2985-5.0 ─ +5.0 V_A: OPA365s, TMUX1108s, VREF divider
+                            └─ SW node ─ BAT54S charge pump ─ ≈ −7.5 V ─ 47 Ω/10 µF ─ INA821 V−
 ```
 
-The TPS65131 switches at ~1.25 MHz, above the 370 kHz signal band, and the LDOs plus the output filter take out
-most of what's left. The board's ground is the DUT's ground and the analyzer's ground (high-side sensing), so DUT,
-probe and analyzer can share a USB host.
+Three regulators and an inductor in total, all SOT-23 size. The INA821 draws ~0.6 mA from each rail, so the charge
+pump off the boost switch node is plenty. The MT3608 switches at ~1.2 MHz, above the 370 kHz signal band, and the
+RC filters, the INA's supply rejection and the output pole take care of it. The board's ground is the DUT's
+ground and the analyzer's ground (high-side sensing), so DUT, probe and analyzer can share a USB host.
 
 ## Connections
 
-**DUT side:** JST-PH 2-pin socket for a LiPo, plus a pigtail with a PH plug to the DUT. Screw terminals as well, for
-a bench supply. A PTC (0.5 A hold) sits before the Kelvin point, so it adds burden (~10 mV at 30 mA) but not error.
-Optional 3-pin `V_DUT_SENSE` input, to read the voltage at the DUT end of the leads.
+**DUT side:** two JST-PH 2-pin sockets: one for the LiPo or a bench supply lead, one for a short PH-to-PH lead
+to the DUT. A PTC (0.5 A hold) sits before the Kelvin point, so it adds burden (~10 mV at 30 mA) but not error.
 
-**Analyzer side:** 2×8 0.1" header, every signal next to a ground pin. Outputs go through 33 Ω (logic) or 200 Ω
-(analog) series resistors, behind a 74LVC244, so a probe slip can't reach the RP2040.
+**Analyzer side:** 2×6 0.1" SMD header, every signal next to a ground pin. Outputs go through 33 Ω (logic) or 200 Ω
+(analog) series resistors.
 
 | Signal | Logic Pro 8/16 | ADP3450 / ADP3250 / ADP2230 |
 |---|---|---|
@@ -318,8 +339,8 @@ Calibration file:
   to the mux. Route INA+ / INA− as a pair.
 - Give the 100 kΩ shunt, its sense node and the mux input a **guard ring** driven at V_IN through 1 kΩ. Keep
   solder mask over them and clean off the flux. Surface leakage of 1 GΩ alone would be 4 nA.
-- Keep the gate-drive traces away from the sense nodes, and the TPS65131 on the far side of the board, with its own
-  ground return to USB.
+- Keep the gate and address traces away from the sense nodes, and the MT3608 and its inductor at the USB end,
+  with their own ground return to the connector.
 - No capacitors on DUT_OUT beyond what the parts already have (~200 pF).
 
 ## Simulation
@@ -352,8 +373,8 @@ offsets (±6.5 mV max on the 8 % threshold → 8 ± 1.3 %), the analyzer's own f
 
 - **brim's own Wi-Fi bursts exceed 30 mA.** [`docs/design.md`](../../docs/design.md) puts ESP32-S3 TX peaks at
   ~350 mA. In the 30 mA range those read as `OVL` (clipped) while the 1 Ω shunt and the clamp diodes carry them.
-  The 1 Ω part is a 0.5 W 1206: 350 mA gives 0.12 W and ~0.35 V of burden. That's survivable, but not a measurement.
-  To measure them, fit **range 0** (0.1 Ω, AO3400A; the firmware picks it up from a setting). It reads to ~330 mA,
+  The 1 Ω part is a 1206 (0.25 W): 350 mA gives 0.12 W and ~0.35 V of burden. That's survivable, but not a measurement.
+  To measure them, fit **range 0** (0.1 Ω and an AO3401A; the firmware picks it up from a setting). It reads to ~330 mA,
   just short of the datasheet peak. For more headroom, raise range 0's shunt to 0.068 Ω and accept a 15× step
   below it, with the down threshold for that one step done in firmware from the RP2040's ADC.
 - **Source mode** (the probe supplies the DUT and regulates the voltage after the shunt) would keep the DUT node
@@ -363,19 +384,44 @@ offsets (±6.5 mV max on the 8 % threshold → 8 ± 1.3 %), the analyzer's own f
   post-processing step. Logic 2's Python automation API can capture and export in one script. WaveForms may be able
   to do it live with custom math over scope and logic channels; that hasn't been tried.
 
-## Key parts
+## Building it at JLCPCB
 
-| Function | Part | Qty |
-|---|---|---|
-| Instrumentation amp | INA821ID | 1 |
-| Gain stage, VREF and V_DUT buffers | OPA2365 | 2 |
-| Kelvin mux | TMUX1108PW | 1 |
-| Comparators | TLV3502 | 2 |
-| Gate drivers | UCC27524 | 4 |
-| FETs | AO3400A (ranges 0–2), 2N7002 (3–6) | 3 + 4 |
-| Clamp diodes | BAV199 | 2 |
-| JUMP latch / OR | 74LVC1G74, 74LVC1G32 | 1 + 1 |
-| Output buffer | 74LVC244 | 1 |
-| MCU | RP2040 + W25Q16 + 12 MHz crystal | 1 |
-| Power | TPS65131, TPS7A4901, TPS7A3001, LP2985-5.0, AP2112K-3.3 | 1 each |
-| Protection | PTC 0.5 A hold, SMF5.0A TVS | 1 + 1 |
+**Board:** 4 layers (signal / solid ground / power / signal), 1.6 mm, about **32 × 48 mm**. Every part is SMD and on
+the top side, so it fits JLC's single-side assembly. The smallest packages are the RP2040's QFN-56 and 0402
+passives; the precision shunts and gain resistors are 0603. HASL is fine, though ENIG makes the guard ring and
+the QFN pads easier to inspect.
+
+```
+ ┌─────────────────────────────── 48 mm ───────────────────────────────┐
+ │ USB-C  MT3608 + L1    LDOs   │  RP2040   flash  crystal  BOOTSEL    │  32 mm
+ │        charge pump           │                                      │
+ │──────────────────────────────┴──────────────────────────────────────│
+ │ J2 IN  PTC TVS  shunts + 2× TMUX1108   INA821   OPA2365   comparators │ J4
+ │ J3 OUT  Q0 Q1   (guard ring on 100 kΩ)                    latch, logic│ analyzer
+ └──────────────────────────────────────────────────────────────────────┘
+```
+
+The analog half sits over unbroken ground on the DUT/analyzer side, away from the boost converter.
+
+**Parts:** [`bom_jlc.csv`](bom_jlc.csv), in JLC's BOM upload columns (Comment, Designator, Footprint, LCSC Part #)
+plus Status and Note. About 25 ICs and transistors and 60 passives. The **chip count against the first draft**:
+
+| Removed | Replaced by |
+|---|---|
+| TPS65131 + TPS7A4901 + TPS7A3001 + LP2985 (four rails) | MT3608 boost + 2-diode charge pump + one LP2985 |
+| 4× UCC27524 gate drivers, +8.5 V rail | one 74LVC2G04 powered from V_IN |
+| 5 small N-FETs for the low ranges | a second TMUX1108 |
+| 74LVC244 output buffer | a 33 Ω resistor array |
+| 2× BAV199 | 2× BAS116 (single diodes, which can actually be wired antiparallel) |
+
+**Status column:** `known` means the LCSC number is one this repo already uses or a common JLC basic part.
+`find` means it still needs choosing on jlcpcb.com/parts. Pick by the Note, and prefer basic parts. The ones to
+watch:
+
+- **INA821** is the only part without a good stand-in. INA828 fits the same footprint but is slower (640 kHz,
+  1.2 V/µs), giving roughly 1.5 µs per up-step instead of 0.8 µs.
+- **TMUX1108**: TMUX1108RSV (QFN) is fine too. Don't swap in a generic 74HC4051: its leakage is ~100× higher.
+- **0.1 % 25 ppm thin-film 0603** resistors, which are usually extended parts.
+
+**Not done yet:** schematic capture, PCB layout and LCSC numbers for the `find` parts. This container has no
+KiCad, so the schematic needs a machine that has it.

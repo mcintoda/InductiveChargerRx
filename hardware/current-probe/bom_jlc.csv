@@ -1,0 +1,55 @@
+Comment,Designator,Footprint,LCSC Part #,Status,Note
+RP2040,U1,QFN-56 7x7,C2040,known,MCU: range control on core 1; USB CDC settings and UF2 bootloader on core 0
+W25Q16JVUXIQ,U2,USON-8 2x3,,find,2 MB QSPI flash for RP2040
+ME6211C33M5G-N,U3,SOT-23-5,C82942,known,3.3 V for RP2040 / comparators / logic (from USB 5 V)
+MT3608,U4,SOT-23-6,C84817,known,boost USB 5 V -> +9 V (INA821 V+); its SW node also drives the charge pump for V-
+LP2985-50DBVR,U5,SOT-23-5,,find,+5.0 V analog from +9 V (OPA365s; TMUX1108s; VREF). Any 5.0 V LDO with >= 10 V input and < 150 uVrms noise
+INA821ID,U6,SOIC-8,,find,instrumentation amp G=10; rails +9 V / ~-7.5 V (RC filtered). INA821IDRGR (WSON-8 3x3) saves space if stocked
+OPA2365AIDR,U7,SOIC-8,,find,A: stage 2 x13.4; B: V_DUT buffer. Any 50 MHz RRIO 5 V dual with Vos < 200 uV
+OPA365AIDBVR,U8,SOT-23-5,,find,VREF 0.500 V buffer (drives INA821 REF and stage-2 return)
+TMUX1108PWR,U9,TSSOP-16,,find,sense mux: S0..S6 = Kelvin sense of range 0..6; A2..A0 = range code
+TMUX1108PWR,U10,TSSOP-16,,find,current mux: S2..S6 = current path of range 2..6; S0 S1 S7 not connected; shares A2..A0 with U9
+TLV3202AIDGKR,"U11,U12",VSSOP-8,,find,4 comparators 40 ns on 3.3 V: UP; DN; NEG; JUMP (TLV3502 4.5 ns is a drop-in upgrade)
+SN74LVC1G74DCUR,U13,VSSOP-8 (US8),,find,JUMP latch (comparator -> PRE; RP2040 -> CLR)
+SN74LVC1G32DBVR,U14,SOT-23-5,,find,JUMP latch OR RP2040 gate request -> range-1 FET driver
+SN74LVC2G04DBVR,U15,SOT-23-6,,find,P-FET gate drivers for ranges 0 and 1; VCC = V_IN (upstream of the Kelvin point)
+AO3401A,Q1,SOT-23,C15127,known,range 1 (30 mA) switch; P-FET; source on the shunt side
+AO3401A,Q0,SOT-23,C15127,known,range 0 (300 mA) switch; DNP by default
+BAS116,"D1,D2",SOT-23,,find,antiparallel clamp across the shunt bank; must be low leakage (pA): not 1N4148
+BAT54S,"D3,D5",SOT-23,,find,D3: charge-pump inverter off the MT3608 SW node; D5: JUMP comparator input clamp
+B5819W,D4,SOD-123,C8598,known,boost rectifier
+SMF5.0A,D6,SOD-123F,,find,TVS on V_IN
+LED green 0603,D7,0603,,find,status
+0.5 A hold PTC,F1,1206,,find,V_IN before the Kelvin star point (adds burden; not error)
+12 MHz crystal,Y1,SMD-3225,C9002,known,RP2040 clock
+4.7uH >= 1 A,L1,4x4 shielded,,find,MT3608 inductor
+USB-C receptacle 16 pin,J1,TYPE-C-31-M-12,C165948,known,power and USB data
+JST PH 2 pin SMD right-angle,"J2,J3",S2B-PH-SM4-TB,,find,J2: battery / supply in; J3: DUT out
+2x6 2.54 mm SMD header,J4,PinHeader_2x06_P2.54_SMD,,find,analyzer: I_OUT V_DUT RANGE0..2 VALID OVL; each beside GND
+tactile switch 3x4,SW1,SMD 3x4,,find,BOOTSEL (hold while plugging in USB to load firmware)
+1R 1% 1206,R11,1206,,find,range 1 shunt (0.9 mW at 30 mA; 0.12 W at 350 mA overload)
+10R 0.1% 25ppm,R12,0603,,find,range 2 shunt
+100R 0.1% 25ppm,R13,0603,,find,range 3 shunt
+1k 0.1% 25ppm,R14,0603,,find,range 4 shunt
+10k 0.1% 25ppm,R15,0603,,find,range 5 shunt
+100k 0.1% 25ppm,R16,0603,,find,range 6 shunt (guard ring)
+0R1 1% 2512,R10,2512,,find,range 0 shunt; DNP by default
+5.49k 0.1%,R20,0603,,find,INA821 RG (G = 1 + 49.4k / 5.49k = 10.0)
+12.4k 0.1%,R21,0603,,find,stage 2 feedback
+1.0k 0.1%,R22,0603,,find,stage 2 to VREF (G = 13.4)
+90.9k 1%,R23,0402,,find,VREF divider top (5.0 V -> 0.4995 V)
+10k 1%,"R24,R30,R31,R32,R33,R40,R41",0402,C25744,known,"VREF divider bottom; comparator dividers; pull-ups"
+1k x4 array,"RN1,RN2",0402x4,,find,1 k in series with each sense line into U9 (fault current limit)
+33R x4 array,RN3,0402x4,,find,series on RANGE0..2 and VALID to J4
+200R 1%,"R25,R26",0402,,find,I_OUT and V_DUT output series (with C20 forms the 400 kHz pole)
+2.0nF C0G,C20,0402,,find,output pole
+10k 1%,R27,0402,C25744,known,V_DUT buffer input series
+100k 1%,"R42,R43",0402,,find,R42: range-1 driver input pull-up to V_IN (FET on when unpowered); R43: range-0 pull-down
+47R 1%,"R44,R45",0402,,find,P-FET gate resistors
+5.1k 1%,"R50,R51",0402,C25905,known,USB-C CC pull-downs
+27R 1%,"R52,R53",0402,,find,RP2040 USB D+/D- series
+1k 1%,"R54,R55",0402,C11702,known,flash CS pull-up / LED
+100nF 16V X7R,"C1-C18",0402,C1525,known,decoupling
+1uF 25V X5R,"C21-C24",0402,C52923,known,RP2040 VREG; LDOs
+10uF 25V X5R,"C25-C32",0805,C15850,known,bulk; boost output; RC filters for INA821 rails
+15pF C0G,"C33,C34",0402,,find,crystal load

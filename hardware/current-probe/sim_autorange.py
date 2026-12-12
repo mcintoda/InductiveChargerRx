@@ -24,14 +24,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # ---------------------------------------------------------------- hardware
 # code: (shunt ohms, full-scale amps, FET Rds_on ohms)
 RANGES = [
-    (0.1,   0.300,  0.030),   # 0  optional HI range (DNP by default)
-    (1.0,   0.030,  0.030),   # 1
-    (10.0,  3e-3,   0.030),   # 2
-    (100.0, 300e-6, 3.0),     # 3
-    (1e3,   30e-6,  3.0),     # 4
-    (1e4,   3e-6,   3.0),     # 5
-    (1e5,   300e-9, 3.0),     # 6
+    (0.1,   0.300,  0.060),   # 0  optional HI range, AO3401A P-FET (DNP by default)
+    (1.0,   0.030,  0.060),   # 1  AO3401A P-FET
+    (10.0,  3e-3,   2.5),     # 2  current mux (TMUX1108) channel
+    (100.0, 300e-6, 2.5),     # 3  current mux
+    (1e3,   30e-6,  2.5),     # 4  current mux
+    (1e4,   3e-6,   2.5),     # 5  current mux
+    (1e5,   300e-9, 2.5),     # 6  current mux
 ]
+FET_RANGES = (0, 1)       # switched by P-FETs; the rest by the current mux
 VFS_SHUNT = 0.030          # shunt voltage at full scale
 G1, G2 = 10.0, 4.0 / (10.0 * VFS_SHUNT)   # INA821 gain, OPA365 gain (13.33)
 VREF = 0.500               # output at zero current
@@ -51,13 +52,29 @@ TH_JUMP = VREF + 3.0 * G1 * VFS_SHUNT     # INA output, 3x full scale
 
 # ranging firmware timing
 LOOP = 100e-9          # core-1 polling loop period
-T_FET = 50e-9          # driver + FET switching delay
+T_COMP = 40e-9         # TLV3202 propagation delay (in front of the firmware or the latch)
+T_FET = 30e-9          # GPIO -> 74LVC2G04 -> P-FET, or GPIO -> mux address, switching delay
+T_BBM = 10e-9          # current mux break-before-make gap (DUT fed by its capacitor / clamps)
 T_MAKE = 100e-9        # overlap before the old FET turns off
 T_LOCK_UP = 600e-9     # ignore UP this long after an up-step (INA settling)
 T_BLANK_UP = 1.5e-6    # VALID low after an up-step
 T_BLANK_DN = 4.0e-6    # VALID low after a down-step
 T_HOLD = 20e-6         # minimum time DN must be continuously true to step down
 K_SETTLE = 3.0         # ...and at least K_SETTLE * R_range * C_SET (DUT cap settling)
+
+
+def switch_seq(t, old, new):
+    """Hardware actions for a range change decided at time t.
+
+    Both muxes share the address lines, so 'mux' moves the sense point and the
+    current path together. Mux-to-mux changes break before they make (T_BBM);
+    any change involving a P-FET range overlaps by T_MAKE.
+    """
+    if old not in FET_RANGES and new not in FET_RANGES:
+        return [(t + T_FET, "off", old), (t + T_FET + T_BBM, "on", new), (t + T_FET, "mux", new)]
+    if new in FET_RANGES:                       # turn the FET on first, then move the mux
+        return [(t + T_FET, "on", new), (t + T_FET + T_MAKE, "mux", new), (t + T_FET + T_MAKE, "off", old)]
+    return [(t + T_FET, "on", new), (t + T_FET, "mux", new), (t + T_FET + T_MAKE, "off", old)]
 
 
 def hold_time(code, c_set):
@@ -170,7 +187,7 @@ def simulate(t_end, cdut, vin, hi_fitted, fs_out, adc, c_set=None, seed=1):
         # ---- comparators + JUMP latch (hardware, no firmware latency)
         c_up, c_dn, c_neg, c_jump = out > TH_UP, out < TH_DN, out < TH_NEG, ina > TH_JUMP
         if c_jump and not jump_latch and latch_at is None and not gate[1]:
-            latch_at = t + T_FET        # flip-flop preset -> OR gate -> driver -> FET
+            latch_at = t + T_COMP + T_FET + 10e-9   # comparator -> flip-flop -> OR -> inverter -> FET
         if latch_at is not None and t >= latch_at:
             jump_latch, latch_at = True, None
             last_event = t
@@ -209,9 +226,7 @@ def simulate(t_end, cdut, vin, hi_fitted, fs_out, adc, c_set=None, seed=1):
                     events.append((t, old, code, "jump"))
                 elif (c_up or c_neg) and code > top and t >= lock_up_until:
                     old, code = code, code - 1
-                    pending += [(t + T_FET, "on", code),
-                                (t + T_FET + T_MAKE, "mux", code),
-                                (t + T_FET + T_MAKE, "off", old)]
+                    pending += switch_seq(t + T_COMP, old, code)
                     busy_until = t + T_FET + T_MAKE + 20e-9
                     lock_up_until = t + T_LOCK_UP + T_FET + T_MAKE
                     valid_until = t + T_BLANK_UP
@@ -222,9 +237,7 @@ def simulate(t_end, cdut, vin, hi_fitted, fs_out, adc, c_set=None, seed=1):
                         dn_since = t
                     elif t - dn_since >= hold_time(code, c_set):
                         old, code = code, code + 1
-                        pending += [(t + T_FET, "on", code),
-                                    (t + T_FET + T_MAKE, "off", old),
-                                    (t + T_FET + T_MAKE, "mux", code)]
+                        pending += switch_seq(t + T_COMP, old, code)
                         busy_until = t + T_FET + T_MAKE + 20e-9
                         lock_up_until = t + T_BLANK_DN
                         valid_until = t + T_BLANK_DN
