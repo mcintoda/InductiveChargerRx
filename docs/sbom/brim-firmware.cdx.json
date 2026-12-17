@@ -43,11 +43,11 @@
       "bom-ref": "PROJECT-brim",
       "name": "project-brim",
       "version": "80d97f3",
-      "purl": "pkg:github/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware",
+      "purl": "pkg:github/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware",
       "externalReferences": [
         {
           "type": "vcs",
-          "url": "https://github.com/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware"
+          "url": "https://github.com/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware"
         }
       ]
     }
@@ -939,11 +939,11 @@
       "bom-ref": "COMPONENT-main",
       "name": "component-main",
       "version": "80d97f3",
-      "purl": "pkg:github/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main",
+      "purl": "pkg:github/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main",
       "externalReferences": [
         {
           "type": "vcs",
-          "url": "https://github.com/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main"
+          "url": "https://github.com/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main"
         }
       ]
     },

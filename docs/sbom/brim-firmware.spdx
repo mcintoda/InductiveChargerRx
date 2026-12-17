@@ -21,8 +21,8 @@ FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NOASSERTION
-ExternalRef: OTHER repository https://github.com/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware
-ExternalRef: PACKAGE-MANAGER purl pkg:github/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware
+ExternalRef: OTHER repository https://github.com/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware
+ExternalRef: PACKAGE-MANAGER purl pkg:github/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware
 Relationship: SPDXRef-PROJECT-brim DEPENDS_ON SPDXRef-FRAMEWORK-esp-idf
 Relationship: SPDXRef-PROJECT-brim DEPENDS_ON SPDXRef-TOOLCHAIN-xtensa-esp-elf
 Relationship: SPDXRef-PROJECT-brim DEPENDS_ON SPDXRef-COMPONENT-cxx
@@ -956,8 +956,8 @@ FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NOASSERTION
-ExternalRef: OTHER repository https://github.com/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main
-ExternalRef: PACKAGE-MANAGER purl pkg:github/mcintoda/InductiveChargerRx@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main
+ExternalRef: OTHER repository https://github.com/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main
+ExternalRef: PACKAGE-MANAGER purl pkg:github/mcintoda/brim@80d97f3251ced9e9fe997386e6115656b75b3e39#firmware/main
 Relationship: SPDXRef-COMPONENT-main DEPENDS_ON SPDXRef-COMPONENT-app-update
 Relationship: SPDXRef-COMPONENT-main DEPENDS_ON SPDXRef-COMPONENT-driver
 Relationship: SPDXRef-COMPONENT-main DEPENDS_ON SPDXRef-COMPONENT-esp-tls
