@@ -46,7 +46,7 @@ static led_state_t s_state = LED_OFF;
 static pattern_t s_pat;                                // what the task shows (status_flash overrides PAT)
 static volatile bool s_quiet;
 #ifndef CONFIG_BRIM_LED_BRIGHTNESS                     // build dir configured before the option existed
-#define CONFIG_BRIM_LED_BRIGHTNESS 25
+#define CONFIG_BRIM_LED_BRIGHTNESS 10
 #endif
 static volatile float s_bright = CONFIG_BRIM_LED_BRIGHTNESS / 100.f;
 static bool s_rail, s_init;

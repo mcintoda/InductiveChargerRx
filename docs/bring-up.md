@@ -47,7 +47,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   | `sensors` | One reading of everything: touch raw counts and level, last FDC1004 pF, water °C, battery mV / %, charger, gravity |
   | `fake <mm>` / `fake off` | Pretend the water is at that level: drives the real alert rules, phone and sounder, with no water |
   | `alert nearly`, `full`, `hot`, `battery` or `test` | Send one alert now (phone + light + sounder) |
-  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 25 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
+  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 10 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
   | `log` | Print the last bath as CSV (also on the settings page: *Last bath log*) |
   | `recal` | Replace the dry calibration (device dry) and save it |
 - **Current measurement.** The battery is soldered to J1 with wires: put the PPK2 (ampere-meter mode) in series with
