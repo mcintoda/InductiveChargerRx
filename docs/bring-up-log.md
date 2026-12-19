@@ -28,6 +28,23 @@ cost-model spreadsheet as well.
 | Deep-sleep current | — | |
 
 ### Firmware fixes found on this board
+- **Over-the-air update tested from the bench `web` page:** upload, check, restart and confirmation all worked
+  (`firmware updated: 4cfe891 -> 4cfe891`). Found with it:
+  - **USB flashes after a Wi-Fi update seemed to do nothing.** The upload made the board start from `ota_1`.
+    `idf.py app-flash` writes `ota_0` and leaves the boot choice alone, so the board kept running the uploaded build
+    ("Checksum mismatch between flashed and built applications", `App version` unchanged). Use `idf.py flash`, which
+    also resets the boot choice. The docs now say so.
+  - The page gave no progress and the board logged nothing; a dropped upload showed only `httpd_sock_err: error in
+    recv : 104`. The page now has a progress bar, refusal reasons and a confirmation after the restart, and the
+    serial log follows each step (`4cfe891`).
+  - The reopened page and the boot check-in joined Wi-Fi at once: `sta is connecting, cannot set config`. Joins are
+    now one at a time (`00f9915`).
+- **An alert was lost when one Wi-Fi join timed out** ('brim is tilted' not sent). Unsent alerts are now queued and
+  retried, and marked late when they finally go out (`771ff16`).
+- **Restart history with UTC times and a crash notification** added (`46a9aa4`, console `resets`). The first
+  `time synced` came 3 s after boot.
+- Bench log readability: Wi-Fi driver messages off unless `verbose on`, start and end lines for every Wi-Fi join and
+  notification, columns in the level line, `pads full n/6` instead of `top pad n`.
 - **FDC1004 timeout again, and the 4 pF values shifted by one channel**, when `sensors` ran while the main loop was
   sampling. Nothing serialized the sensors between tasks: two FDC1004 sweeps interleaved on the chip, and the
   bus reference count was not atomic. Added a recursive `sensor_lock()` around every sensor sequence (FDC sweep
