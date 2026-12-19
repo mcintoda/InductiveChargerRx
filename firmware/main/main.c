@@ -353,7 +353,7 @@ static int cmd_sensors(int argc, char **argv)
         lvl_result_t r = lvl_compute(&c, raw);
         printf("touch raw:");
         for (int i = 0; i < LVL_CH; i++) printf(" %lu", (unsigned long)raw[i]);
-        printf("\nlevel %.1f mm, top pad %d, wet %d, REF %.2f\n", r.level_mm, r.top_full, r.wet, r.raw_frac[LVL_REF]);
+        printf("\nlevel %.1f mm, pads full %d/6, wet %d, REF %.2f\n", r.level_mm, r.top_full, r.wet, r.raw_frac[LVL_REF]);
     }
     float pf[FDC_CH];
     if (s_fdc_fitted && fdc_sample(pf)) printf("FDC pF: %.3f %.3f %.3f %.3f\n", pf[0], pf[1], pf[2], pf[3]);
@@ -779,7 +779,7 @@ static void bath_mode(void)
             if (dots) printf("\n");
             dots = 0;
             t_line = t;
-            ESP_LOGI(TAG, "level %.1f mm (top pad %d) rate %s temp %s batt %s", r.level_mm, r.top_full, rs, ts, bs);
+            ESP_LOGI(TAG, "level %.1f mm (pads full %d/6) rate %s temp %s batt %s", r.level_mm, r.top_full, rs, ts, bs);
         }
 
         if (!r.wet) {

@@ -75,7 +75,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Check | Pass | Tunable |
 |---|---|---|
 | Raw counts, dry, all 7 channels | Stable within ±0.5 % over 1 min | `TOUCH_PAD_SHIELD_DRV_L2` in `sense_touch.c`: raise it if the shield load is higher than expected (counts unstable or very low) |
-| Lower into water in 5 mm steps, log `level`, `top pad` against the ruler | Each pad gains ≥ 15 % when fully covered. Level within ±2 mm after one fill | `LVL_FRINGE_MM` (level.h) is the fixed offset: set it to the mean error |
+| Lower into water in 5 mm steps, log `level` and `pads full` against the ruler | Each pad gains ≥ 15 % when fully covered. Level within ±2 mm after one fill | `LVL_FRINGE_MM` (level.h) is the fixed offset: set it to the mean error |
 | Spray water on the dry wall above the waterline | The level does not move by more than one pad and settles within 30 s | If worse: confirm idle channels are HIGHZ. Compare `TOUCH_PAD_CONN_GND` to see the difference |
 | Repeat with salty water (1 tsp per liter) | As above | Raise `LVL_WET_FRAC` / `LVL_CHAIN_FRAC` if films chain up |
 | Deep-sleep wake: lower until the wake pad (PAD1, or PAD2 with the FDC1004 fitted) is half covered | Wakes within 1 s | `lvl_wake_threshold()` factor (0.5) and `touch_pad_sleep_channel_set_work_time` |
