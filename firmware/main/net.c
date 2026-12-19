@@ -27,6 +27,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "lwip/sockets.h"
 
 static const char *TAG = "net";
@@ -97,6 +98,9 @@ static bool host_name_ok(const char *h)
     return true;
 }
 
+static bool wifi_join(const settings_t *s, int timeout_ms);
+static SemaphoreHandle_t s_join;
+
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) xEventGroupClearBits(s_ev, EV_GOT_IP);
@@ -110,6 +114,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 esp_err_t net_init(void)
 {
     s_ev = xEventGroupCreate();
+    s_join = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL));
@@ -118,17 +123,34 @@ esp_err_t net_init(void)
     return esp_wifi_init(&cfg);
 }
 
+// one join at a time: the bench page task and the main flow (check-in, alerts) can both want Wi-Fi at boot. The
+// second caller waits for the first and reuses its connection (two joins at once: "sta is connecting, cannot set
+// config")
+
 bool net_wifi_connect(const settings_t *s, int timeout_ms)
 {
+    if (!s_join) return false;
+    if (xSemaphoreTake(s_join, pdMS_TO_TICKS(timeout_ms)) != pdTRUE) {
+        ESP_LOGW(TAG, "Wi-Fi busy");
+        return false;
+    }
+    bool ok = wifi_join(s, timeout_ms);
+    xSemaphoreGive(s_join);
+    return ok;
+}
+
+static bool wifi_join(const settings_t *s, int timeout_ms)
+{
+    if (s_wifi_started && (xEventGroupGetBits(s_ev) & EV_GOT_IP)) return true;   // still connected: reuse it
     if (!s_sta) s_sta = esp_netif_create_default_wifi_sta();
     wifi_config_t wc = {0};
     strlcpy((char *)wc.sta.ssid, s->ssid, sizeof(wc.sta.ssid));
     strlcpy((char *)wc.sta.password, s->pass, sizeof(wc.sta.password));
     wc.sta.threshold.authmode = s->pass[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+    if (s_wifi_started) esp_wifi_disconnect();        // started but not connected: stop that attempt first
     esp_wifi_set_mode(WIFI_MODE_STA);
     esp_wifi_set_config(WIFI_IF_STA, &wc);
     esp_wifi_set_ps(WIFI_PS_MIN_MODEM);       // modem sleep between DTIM beacons
-    if (s_wifi_started && (xEventGroupGetBits(s_ev) & EV_GOT_IP)) return true;   // still connected: reuse it
     xEventGroupClearBits(s_ev, EV_GOT_IP);
     if (!s_wifi_started) { esp_wifi_start(); s_wifi_started = true; }
     esp_wifi_connect();
