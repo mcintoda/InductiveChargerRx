@@ -217,7 +217,7 @@ def tidy(segs, anchored, lv, stats, taps=()):
                             adj[a][c] = adj[c][a] = w
                         stats["overlap"] += 1; moved = True
 
-    # --- 1d: loops on one net and layer are router artefacts (tiny triangles = acute corners): keep a
+    # --- 1d: loops on one net and layer are router artifacts (tiny triangles = acute corners): keep a
     #        spanning forest, longest edges first
     parent = {n: n for n in adj}
     def find(x):
@@ -277,7 +277,7 @@ def tidy(segs, anchored, lv, stats, taps=()):
 def fix_corners(out, inside, stats):
     """Clean-up after straightening: merge sub-5 um edges and undo fold-backs (two edges leaving a node in
     the same direction). Acute notches that remain are filled by fillet_notches.py, which checks the real
-    copper outline instead of centre lines."""
+    copper outline instead of center lines."""
     E = {}
     for a, e, w in out:
         if a != e:

@@ -4,7 +4,7 @@ Work through these in order on the first boards. Each step lists what to measure
 where the design has a tunable, which constant or part to change. The firmware logs every sample over the
 USB test pads (`idf.py monitor`), so most steps need only the log.
 
-**Equipment:** bench supply with current limit, multimeter, LCR meter (100 kHz), µA power analyser (e.g. Nordic PPK2),
+**Equipment:** bench supply with current limit, multimeter, LCR meter (100 kHz), µA power analyzer (e.g. Nordic PPK2),
 a calibrated reference thermometer (±0.1 °C), 2–3 different Qi chargers, a clear container about 15 cm deep, a ruler,
 a spray bottle, salt, a vacuum jar or hand vacuum pump, the spare 0603 capacitors and 0402 resistors (hand-parts items 12–13).
 
@@ -14,7 +14,7 @@ a spray bottle, salt, a vacuum jar or hand vacuum pump, the spare 0603 capacitor
 **Bring-up cable (make once, 10 min):** cut the far end off any USB data cable (USB-A or USB-C to your computer).
 Inside are four wires: **black GND, green D+, white D−, red +5 V**. Tape the red one off: brim has no 5 V input, and
 5 V anywhere on the board would damage it. Solder the other three to the round test pads on the back of the board
-(each is labelled with its function: 3V3 GND EN IO0 D+ D− in one row, BAT and REC below):
+(each is labeled with its function: 3V3 GND EN IO0 D+ D− in one row, BAT and REC below):
 
 | Wire | Pad | Net |
 |---|---|---|
@@ -47,7 +47,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   | `sensors` | One reading of everything: touch raw counts and level, last FDC1004 pF, water °C, battery mV / %, charger, gravity |
   | `fake <mm>` / `fake off` | Pretend the water is at that level: drives the real alert rules, phone and sounder, with no water |
   | `alert nearly`, `full`, `hot`, `battery` or `test` | Send one alert now (phone + light + sounder) |
-  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED colour (D1 polarity) and the sounder; set brightness (default 25 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
+  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 25 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
   | `log` | Print the last bath as CSV (also on the settings page: *Last bath log*) |
   | `recal` | Replace the dry calibration (device dry) and save it |
 - **Current measurement.** The battery is soldered to J1 with wires: put the PPK2 (ampere-meter mode) in series with
@@ -74,7 +74,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Raw counts, dry, all 7 channels | Stable within ±0.5 % over 1 min | `TOUCH_PAD_SHIELD_DRV_L2` in `sense_touch.c`: raise it if the shield load is higher than expected (counts unstable or very low) |
 | Lower into water in 5 mm steps, log `level`, `top pad` against the ruler | Each pad gains ≥ 15 % when fully covered. Level within ±2 mm after one fill | `LVL_FRINGE_MM` (level.h) is the fixed offset: set it to the mean error |
 | Spray water on the dry wall above the waterline | The level does not move by more than one pad and settles within 30 s | If worse: confirm idle channels are HIGHZ. Compare `TOUCH_PAD_CONN_GND` to see the difference |
-| Repeat with salty water (1 tsp per litre) | As above | Raise `LVL_WET_FRAC` / `LVL_CHAIN_FRAC` if films chain up |
+| Repeat with salty water (1 tsp per liter) | As above | Raise `LVL_WET_FRAC` / `LVL_CHAIN_FRAC` if films chain up |
 | Deep-sleep wake: lower until the wake pad (PAD1, or PAD2 with the FDC1004 fitted) is half covered | Wakes within 1 s | `lvl_wake_threshold()` factor (0.5) and `touch_pad_sleep_channel_set_work_time` |
 | FDC1004 (if fitted): the boot log says `FDC1004 fitted`. In `compare` mode the dry `pf1..pf4` are steady to ±0.01 pF and CAPDAC settles | Each covered pad gains ≥ 3 pF | CAPDAC auto-range in `fdc1004.c`. Then run the protocol in [sensing-options.md](sensing-options.md) |
 
@@ -88,8 +88,8 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Check | Pass | Tunable |
 |---|---|---|
 | Coil inductance with the plug's back wall on a Qi transmitter (Ls′) and in free air (Ls) | Ls′ ≈ 8.2 µH | C_s = 1 / ((2π·100 kHz)² · Ls′): today 3 × 100 nF + 10 nF. C_d = 1 / ((2π·1 MHz)² · Ls − 1/C_s): today 3.3 nF |
-| Charges on 3 different Qi pads (LED on, CHG_N low) | Starts within 5 s on each | Re-tune C_s, C_d. Check that the coil is centred under the Qi ring |
-| Charge current (ammeter in series with the battery) | 120–170 mA (set 143 mA); terminates near 60 mA | R1 (ILIM, 2k). Below the characterised range: TI E2E says accuracy is reduced |
+| Charges on 3 different Qi pads (LED on, CHG_N low) | Starts within 5 s on each | Re-tune C_s, C_d. Check that the coil is centered under the Qi ring |
+| Charge current (ammeter in series with the battery) | 120–170 mA (set 143 mA); terminates near 60 mA | R1 (ILIM, 2k). Below the characterized range: TI E2E says accuracy is reduced |
 | **Charge termination** at 4.2 V | Current tapers, CHG_N goes high, transmitter stops. Never ends on the 10 h timer | R3 (TERM, 10k → ~60 mA at 143 mA). If it fails to terminate: 4.7k (≈ 28 mA, just under TI’s 30 mA guidance) or wire TERM to the firmware |
 | Coil and battery temperature while charging (sealed enclosure, 25 °C room) | < 45 °C | Lower the charge current (raise R1) |
 | Foreign-object detection | No false FOD trips on any pad | R_FOD (R2, 196R) per TI's FOD calibration procedure |
@@ -105,18 +105,18 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Check | Pass | If not |
 |---|---|---|
 | Boot log: `LIS2DW12 fitted` | WHO_AM_I = 0x44 at 0x19 | Check U7 orientation (pin 1 top-left, ST shows a bottom view) and that SA0/CS read high |
-| Tap the case while it sleeps | Wakes, one battery-colour flash, back to sleep within ~1 s | INT1 must idle HIGH (CTRL3 H_LACTIVE); scope GPIO21 |
+| Tap the case while it sleeps | Wakes, one battery-color flash, back to sleep within ~1 s | INT1 must idle HIGH (CTRL3 H_LACTIVE); scope GPIO21 |
 | Deep-sleep current with the accelerometer armed | ≤ 2 µA above the rev B figure | LIS2DW12 must be in low-power mode 1 at 12.5 Hz; SA0 and CS tied high (no pull-up current) |
-| LED colours (README table) | All three colours light (LEDC PWM on GPIO26 / 18 / 47 through R33-R35, 196 R). Rail stays ≥ 3.0 V with all three on; tune `GAIN[]` in status.c for colour balance | LED anode is SENSE_3V3 (GPIO12), so no LED while the rail is off |
+| LED colors (README table) | All three colors light (LEDC PWM on GPIO26 / 18 / 47 through R33-R35, 196 R). Rail stays ≥ 3.0 V with all three on; tune `GAIN[]` in status.c for color balance | LED anode is SENSE_3V3 (GPIO12), so no LED while the rail is off |
 | FDC1004 noise with the LED breathing | Same σ as with the LED off (the LED pauses during each conversion) | Keep `status_quiet()` around `fdc_read_all()` |
-| Piezo bonded in the plug, enclosure closed | Clearly audible from the next room with the door open. Sweep 2–7 kHz, set `BUZ_HZ` to the loudest | Try a thinner bond line (cyanoacrylate, not silicone) or a disc closer to the plug's centre |
+| Piezo bonded in the plug, enclosure closed | Clearly audible from the next room with the door open. Sweep 2–7 kHz, set `BUZ_HZ` to the loudest | Try a thinner bond line (cyanoacrylate, not silicone) or a disc closer to the plug's center |
 | Double-tap during an alarm | Two green flashes + chirp, no more repeats | Lower the tap threshold (TAP_THS 0x09 = 0.56 g) if taps through the bracket are missed |
 | Tilt the device 45° out of the bracket during a fill | "brim is tilted" after 20 s | Check the learned reference: it is taken at the start of the bath |
 | Double-tap **before** the alarm, during the fill | Nothing happens; the alarm still beeps and repeats later | `policy_ack()` must only act while the alarm sounds |
 | Drop brim flat into the full test tub | "brim is under water" within 10 s, no BATH FULL, no extra "tilted" | Check the accelerometer's `upright` (tilt reference learned at the start of the bath) |
 
 ### 5a. Real-tub situations (the simulator's scenarios, on a real bath)
-`make -C firmware/test scenarios` plays these against the firmware logic with a modelled bath. These checks are the
+`make -C firmware/test scenarios` plays these against the firmware logic with a modeled bath. These checks are the
 same situations with real water, sensors and sloshing. Use the bath log CSV (settings page) to see what brim saw.
 | Situation | Pass | If not |
 |---|---|---|

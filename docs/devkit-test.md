@@ -2,7 +2,7 @@
 
 The firmware has never run on real hardware. An ESP32-S3 dev board has the same chip, so most of it can be
 tested now: flashing, the `brim>` console, setup and Wi-Fi, alerts, updates over Wi-Fi, the LED patterns, the
-buzzer and the charger / sleep behaviour. Then bring-up day only has to deal with the new boards.
+buzzer and the charger / sleep behavior. Then bring-up day only has to deal with the new boards.
 What a dev board can't test: Qi charging, the battery, real level sensing, and the TMP117 / FDC1004 /
 LIS2DW12 sensors (unless you add breakouts, see the end).
 
@@ -72,9 +72,9 @@ Tick them off. Anything that fails, copy the monitor output and send it over.
 | 4.2 | First start: on your phone, join Wi-Fi **brim-setup-XXXX** (password on the label `flash_unit.py` printed) | The setup page opens (else go to http://192.168.4.1). LED: setup pattern (cyan breathing) |
 | 4.3 | Enter your Wi-Fi, subscribe to the shown ntfy topic in the ntfy app, Save | Restarts, joins Wi-Fi, ntfy shows **"brim is connected"** |
 | 4.4 | `alert test`, then `alert full` | Both notifications arrive; "BATH FULL" is urgent |
-| 4.5 | `led setup`, `charging`, `charged`, `monitor`, `nearly`, `alarm`, `hot`, `attention`, `ok`, `off` | Each matches the README colour table; ramps are smooth with no flicker; red is not much brighter than green / blue (else tune `GAIN[]` in status.c) |
+| 4.5 | `led setup`, `charging`, `charged`, `monitor`, `nearly`, `alarm`, `hot`, `attention`, `ok`, `off` | Each matches the README color table; ramps are smooth with no flicker; red is not much brighter than green / blue (else tune `GAIN[]` in status.c) |
 | 4.6 | `beep chirp`, then `beep` | One chirp, then the full alarm (3 × 3 beeps). Loud enough with the disc in your fingers? The bonded disc will be louder |
-| 4.7 | **Real sleep behaviour.** Unplug the USB port; plug the **UART** port instead (power only). Connect GPIO9 → 10 kΩ → 3V3 (reads as a full battery). Fit the GPIO13 jumper | Charger mode: the charging pattern breathes **smoothly and continuously**. This is the fix of 2026-12-12: before it, the light died whenever the chip light-slept. Remove GPIO40's jumper: steady green (charged) |
+| 4.7 | **Real sleep behavior.** Unplug the USB port; plug the **UART** port instead (power only). Connect GPIO9 → 10 kΩ → 3V3 (reads as a full battery). Fit the GPIO13 jumper | Charger mode: the charging pattern breathes **smoothly and continuously**. This is the fix of 2026-12-12: before it, the light died whenever the chip light-slept. Remove GPIO40's jumper: steady green (charged) |
 | 4.8 | Still on UART power: remove the GPIO13 jumper | It goes to deep sleep (LED off). Touch the GPIO1 wire: it wakes (bath mode). Put the jumper back: charger mode again |
 | 4.9 | Back on the **USB** port with Wi-Fi set up: fit the GPIO13 jumper ("put on the charger") | ntfy shows **"brim is charging"** with a link to the settings page. Within 2 minutes (with no accelerometer, changes are unlocked only for the first 2 min on the pad) open it and upload `build-devkit/brim.bin`: it completes, restarts into the new image, and `info` still works |
 | 4.10 | Remove the GPIO13 jumper. Then `fake 200` (pretend the water is 200 mm up) | Within about a minute: **BATH FULL** notification, the alarm sound and the red alarm light, as in a real bath. `fake off`, then restart (RESET button) to end it |

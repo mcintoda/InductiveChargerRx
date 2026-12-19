@@ -214,7 +214,7 @@ P("U2", "Battery_Management:BQ51050BRHL", "BQ51050BRHLR", "Package_DFN_QFN:Texas
   text=((0, -21.6, None), (-3.81, 24.13, "right")), MPN="BQ51050BRHLR")
 XL, XR = UX - 12.7, UX + 12.7
 XB = XL - 33.02          # AC1 / AC2 vertical buses
-XC = XL - 22.86          # centre of the BOOT/COMM/CLAMP capacitors
+XC = XL - 22.86          # center of the BOOT/COMM/CLAMP capacitors
 
 NC("U2", "8")            # AD-EN unused
 W(pin("U2", "9"), (XL - G, pin("U2", "9")[1])); GND(XL - G, pin("U2", "9")[1], 270)   # AD -> GND
@@ -253,7 +253,7 @@ W(pin("U2", "7"), (XR + G, pin("U2", "7")[1])); LBL("CHG_N", XR + G, pin("U2", "
 W(pin("U2", "11"), (XR + G, pin("U2", "11")[1])); GND(XR + G, pin("U2", "11")[1], 90)     # EN2 -> GND
 R("R1", R2K, 157.48, pin("U2", "12")[1], 90, "ILIM", "FOD", text="hh",
   Note="R_ILIM = R1 + R2 = 2.196k -> I_BULK = 314 AOhm / 2196R = 143 mA (0.45C for the 320 mAh cell). Below the 500 mA "
-       "characterised range: TI E2E says OK with reduced accuracy (keep >100 mA fast charge, >30 mA termination)")
+       "characterized range: TI E2E says OK with reduced accuracy (keep >100 mA fast charge, >30 mA termination)")
 W(pin("U2", "12"), pin("R1", "1")); W(pin("R1", "2"), (165.1, pin("R1", "2")[1]), (165.1, pin("U2", "14")[1]))
 W(pin("U2", "14"), (165.1, pin("U2", "14")[1]))
 R("R2", R196, 165.1, pin("U2", "14")[1] + 3.81, 0, "FOD", "GND", Note="R_FOD (TI: start at ~200R before FOD calibration)"); GND(*pin("R2", "2"))
@@ -403,7 +403,7 @@ for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B"), ("26", "LE
 used = set(U1) | {"36"}
 NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in used])
 
-# the same electrode / shield nets, labelled on the ladder side
+# the same electrode / shield nets, labeled on the ladder side
 for i, net, ang in [(1, "PAD1", 90), (5, "PAD5", 90), (6, "PAD6", 90), (8, "PAD_REF", 270)]:
     LBL(net, 246.38, 116.84 + 7.62 * (i - 1), ang)
 LBL("SHIELD", 246.38, SH_Y, 90)
@@ -494,7 +494,7 @@ for ref, val, x in [("C28", C100N, 22.86), ("C29", C1U, 30.48)]:
     C(ref, val, x, KY - 20.32, 0, "+3V3", "GND"); stub(ref, "1", "+3V3"); stub(ref, "2", "GND")
 
 # 2026-11-29: the AW2013 driver is gone; the ESP32-S3's LEDC PWM sinks the three cathodes directly through
-# R33-R35 (GPIO26 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the colour)
+# R33-R35 (GPIO26 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the color)
 LED_R_ROWS = (("R33", "LED_R", "2", -7.62), ("R34", "LED_G", "3", 0), ("R35", "LED_B", "4", 7.62))
 for ref, net, _, y in LED_R_ROWS:
     R(ref, R196, 142.24, KY + y, 270, net, net + "_IO"); stub(ref, "2", net + "_IO")
@@ -503,7 +503,7 @@ P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 160.02, 
   {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
   MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35")
 stub("D1", "1", "SENSE_3V3")
-# each resistor wired straight to its cathode (labelled on the wire), not joined by labels only
+# each resistor wired straight to its cathode (labeled on the wire), not joined by labels only
 for ref, net, num, _ in LED_R_ROWS:
     (x1, y1), (x2, y2) = pin(ref, "1"), pin("D1", num)
     W((x1, y1), (x1 + G, y1), (149.86, y1), (149.86, y2), (x2, y2))

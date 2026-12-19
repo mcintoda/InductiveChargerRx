@@ -44,7 +44,7 @@ NECK = (16.0, 22.0, 102.0, 104.0)         # narrow neck for thermal isolation
 # break-off USB-C flash tab on the right edge: x0 (after a 1.5 mm slot), x1, y0, y1; snapped off before assembly
 FTAB = (39.5, 53.5, 9.5, 21.5)
 FSLOTS = [(11.5, 14.0), (17.0, 19.5)]     # slots between the three bridges (y ranges, x 38.0 .. 39.5)
-FBITES = [10.1, 10.9, 14.3, 16.87, 20.1, 20.9]   # mouse-bite holes (y), centred on the board edge x = 38.0;
+FBITES = [10.1, 10.9, 14.3, 16.87, 20.1, 20.9]   # mouse-bite holes (y), centered on the board edge x = 38.0;
 # 14.3 / 16.87 flank the four inner-layer traces on the middle bridge (0.25 mm hole clearance), so all three
 # bridges break on the edge line and the snapped stub stays within ~0.3 mm: no filing needed
 
@@ -182,7 +182,7 @@ def pack(refs, x0, y0, x1, y1, gap=0.35, rot=0):
         row_h = max(row_h, h)
 
 
-# ESP32-S3 module: antenna flush with the top edge, centred
+# ESP32-S3 module: antenna flush with the top edge, centered
 place("U1", W_B / 2, 10.35)            # S3 body top (-10.35 in the footprint) on the board edge
 # Qi receiver/charger column (left), next to the coil pads
 place("U2", 5.6, 12.6)
@@ -198,7 +198,7 @@ for _ref, (_x, _y, _r) in NEW_PLACE.items():
     place(_ref, _x, _y, _r)
 # touch series resistors directly below the module's GPIO pads
 pack(["R11", "R12", "R13", "R14", "R15", "R16", "R20", "R17"], 11.4, 21.2, 26.6, 23.8, gap=0.75, rot=90)
-# wire pads (coil left / battery right) and pogo test pads (centre)
+# wire pads (coil left / battery right) and pogo test pads (center)
 place("L1", 5.6, 27.0)
 place("J1", 36.4, 27.0)
 # battery thermistor on the back, under the top of the cell (thermal pad / foam presses it on)

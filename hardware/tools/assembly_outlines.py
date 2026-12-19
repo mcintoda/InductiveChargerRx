@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Back-silkscreen outlines of the parts that sit behind the PCB in the case (assembly aids, not on the PCB):
 the battery (25.5 x 36 mm) against the board and the Qi coil (TDK WR303050-12F5-ID, 30 x 29.6 mm) behind it,
-both centred at board x 119, y 118.
+both centered at board x 119, y 118.
     assembly_outlines.py kicad/bath_monitor.kicad_pcb
 """
 import sys

@@ -10,7 +10,7 @@ onto the electrodes, a **flat back** within about 5 mm of a Qi pad, and as small
 
 | Box | Outside (mm) | Verdict |
 |---|---|---|
-| Hammond 1555C2GY (PC, IP68) | 120 × 65 × 40.5 | **Fits the 100 mm PCB**, but has about 3.5× the volume of the custom design. The lid has molded standoffs and corner screw bosses, so the PCB can't lie flat on a wall. An air gap of ~1 mm costs most of the electrode signal (each 0.1 mm of air costs about 20 %), so the lid features would need to be ground off. Opaque grey (a clear-lid 1554 variant exists) |
+| Hammond 1555C2GY (PC, IP68) | 120 × 65 × 40.5 | **Fits the 100 mm PCB**, but has about 3.5× the volume of the custom design. The lid has molded standoffs and corner screw bosses, so the PCB can't lie flat on a wall. An air gap of ~1 mm costs most of the electrode signal (each 0.1 mm of air costs about 20 %), so the lid features would need to be ground off. Opaque gray (a clear-lid 1554 variant exists) |
 | Hammond 1551 miniature (PC, IP68) | 60 × 35 × 22 / 80 × 40 × 22 | Too short for the 60 mm electrode ladder |
 | Takachi WP (ABS/ASA, IP67) | smallest found 100 × 100 × 25 | Wrong shape, and IP67 (temporary immersion) |
 | Takachi WH handheld (IP67) | 88 × 146 × 20 and up | Thin, but wide, IP67, and has a battery door (an extra seal) |
@@ -27,7 +27,7 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
 [Hammond 1551WHFLBK](https://www.buerklin.com/en/p/hammond/general-purpose-enclosures/1551whflbk/66H432/?view=GRID),
 [Takachi WP (RS)](https://nz.rs-online.com/web/p/general-purpose-enclosures/1325359),
 [Takachi WH (RS)](https://uk.rs-online.com/web/p/hand-held-enclosures/1325366),
-[Takachi WH catalogue](https://www.takachi-enclosure.com/assets/attachments/images/takachi_plastic_handheld_enclosures_2021.pdf),
+[Takachi WH catalog](https://www.takachi-enclosure.com/assets/attachments/images/takachi_plastic_handheld_enclosures_2021.pdf),
 [Polycase IP68](https://polycase.com/ip68-enclosures).
 
 ---
@@ -42,7 +42,7 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
 |---|---|
 | **Cup** | One piece: 1.2 mm flat front wall (the sensing face), 2.2 mm side walls, open back. The bore entry has a 0.6 mm lead-in chamfer so it doesn't cut the O-ring |
 | **Plug** | 1.5 mm flat back wall (Qi face) with a 2.2 mm skirt carrying the O-ring groove. Two posts press the PCB onto the front wall in the electronics band, and a pry notch at the top edge allows opening |
-| **Bracket** | Stays stuck to the tub with 2 suction cups. The device slides in from the top and rests on two corner stops. 72 mm tall: its top sits ~3 mm below the side waterline grooves, so they stay visible when docked. Side lips (2.5 mm) overlap only the 3 mm front edge round, so the electrodes, the alarm arrows (~1.2 mm clear) and the thermal window stay fully exposed. Lift the device out to charge, pinching the grip grooves, and lay it **face up on any flat Qi pad, like a phone** (back down, the "Qi" ring over the pad centre) |
+| **Bracket** | Stays stuck to the tub with 2 suction cups. The device slides in from the top and rests on two corner stops. 72 mm tall: its top sits ~3 mm below the side waterline grooves, so they stay visible when docked. Side lips (2.5 mm) overlap only the 3 mm front edge round, so the electrodes, the alarm arrows (~1.2 mm clear) and the thermal window stay fully exposed. Lift the device out to charge, pinching the grip grooves, and lay it **face up on any flat Qi pad, like a phone** (back down, the "Qi" ring over the pad center) |
 
 ### 2.1 How it seals
 
@@ -130,7 +130,7 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
 4. To open: remove the 4 screws and lever the plug out at the top notch.
 
 ### 2.5b Piezo sounder
-A 20 mm piezo bender with leads (PUI Audio AB2063B-2-LW50; the Murata 7BB-20-6L0 is obsolete) is bonded with cyanoacrylate to the plug's inner face, centred
+A 20 mm piezo bender with leads (PUI Audio AB2063B-2-LW50; the Murata 7BB-20-6L0 is obsolete) is bonded with cyanoacrylate to the plug's inner face, centered
 at PCB (19, 23.5): between the two module clamp posts and the battery, so the plug panel becomes the sounding board.
 Its two leads go to the BZ1 pads (PCB 25.3, 27.9). The fit check models it (0.45 mm incl. adhesive): 0 interference.
 Bond it brass side down and keep the bond line thin; a soft (silicone) bond damps the sound.

@@ -66,7 +66,7 @@ SCREW_Z, SCREW_Y = DEPTH - 2.1, (-30.0, 30.0)     # screw axis outboard of the g
 SCREW_CLEAR, SCREW_PILOT = 2.3, 1.6
 
 
-# device frame: cavity centred on X=0, Y=0
+# device frame: cavity centered on X=0, Y=0
 CAV_TOP = CAV_L / 2
 
 
@@ -172,7 +172,7 @@ def make_bracket():
         lip = (cq.Workplane("XY").workplane(offset=-1.2).center(side * (iw / 2 - BR_LIP / 2 + BR_WALL / 2), y0 + BR_L / 2)
                .rect(BR_LIP + BR_WALL, BR_L).extrude(1.2))
         plate = plate.union(wall).union(lip)
-    # bottom stops at the two corners only (leave the thermal window and centre open)
+    # bottom stops at the two corners only (leave the thermal window and center open)
     for side in (-1, 1):
         stop = (cq.Workplane("XY").workplane(offset=-1.2).center(side * (iw / 2 - 4.0), y0 + 1.0)
                 .rect(8.0, 2.0).extrude(z_back + 1.2))
@@ -209,7 +209,7 @@ def main():
     per, gr = oring_groove_perimeter()
     stretch = per / (math.pi * ORING_ID) - 1
     cs = ORING_CS * (1 - 0.5 * stretch)          # cross-section shrinks ~half the stretch
-    squeeze = (cs - (GLAND_DEPTH + PLUG_CLR)) / cs  # nominal (plug centred)
+    squeeze = (cs - (GLAND_DEPTH + PLUG_CLR)) / cs  # nominal (plug centered)
     sq_lo = (cs - (GLAND_DEPTH + 2 * PLUG_CLR)) / cs
     sq_hi = (cs - GLAND_DEPTH) / cs
     fill = (math.pi / 4 * cs ** 2) / ((GLAND_DEPTH + PLUG_CLR) * GLAND_W)
@@ -219,7 +219,7 @@ def main():
     print(f"displaced volume ~{vol:.0f} cm3 -> floats if total mass < ~{vol:.0f} g")
     print(f"cup/plug interference volume: {inter:.3f} mm3")
     print(f"O-ring {ORING_ID} x {ORING_CS}: groove-bottom perimeter {per:.1f} mm, corner radius {gr:.1f} mm "
-          f"(min ~{3*ORING_CS:.1f}), installed stretch {100*stretch:.1f} %, squeeze {100*squeeze:.0f} % nominal ({100*sq_lo:.0f}-{100*sq_hi:.0f} % with plug off-centre), groove fill {100*fill:.0f} %")
+          f"(min ~{3*ORING_CS:.1f}), installed stretch {100*stretch:.1f} %, squeeze {100*squeeze:.0f} % nominal ({100*sq_lo:.0f}-{100*sq_hi:.0f} % with plug off-center), groove fill {100*fill:.0f} %")
     return cup, plug, br
 
 

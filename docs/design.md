@@ -36,7 +36,7 @@ The full, traceable requirements are in [requirements.md](requirements.md); this
 | Method | Verdict |
 |--------|---------|
 | **Capacitive through enclosure wall (chosen)** | Sealed, no moving parts, cheap, and works with bubbles. Water's εr ≈ 80 gives a very large signal through 1–2 mm of plastic |
-| Capacitive from outside the tub | Not feasible. Steel and cast-iron tubs are conductive, and acrylic tubs have inaccessible fibreglass backing |
+| Capacitive from outside the tub | Not feasible. Steel and cast-iron tubs are conductive, and acrylic tubs have inaccessible fiberglass backing |
 | Ultrasonic from the tub rim | Steam and condensation foul the transducer, bubble bath foam scatters the signal, and the device ends up bulkier |
 | IR time-of-flight (VL53L…) | Clear water is IR-transparent, so it reads the tub floor. Unreliable |
 | Float switch / reed | Moving parts and a water path. Soap scum makes it stick |
@@ -47,7 +47,7 @@ The full, traceable requirements are in [requirements.md](requirements.md); this
 ## 3. Architecture
 
 ```
-          Qi pad (outside tub, mains-powered)
+          Qi pad (outside tub, wall-powered)
                  ┊  ~100–205 kHz
          ┌───────┴───────┐
          │ Rx coil +     │
@@ -94,7 +94,7 @@ Full study, simulation and figures: **[placement-and-electrodes.md](placement-an
 
 ### 3.4 Wireless charging: BQ51050B
 - A single chip combining a Qi (WPC 1.2) receiver and a 4.20 V Li-ion charger, with no separate charger IC needed. It charges on any phone Qi pad.
-- Charge current is set by R_ILIM = 2k + 196R = 2196 Ω to **143 mA (0.45 C for the 320 mAh cell)**. The datasheet only characterises K_ILIM = 314 AΩ for 500–1500 mA. TI engineers on E2E say lower settings work with reduced accuracy, as long as fast charge stays above 100 mA and termination above 30 mA ([TI E2E: low charge current accuracy](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/576502/bq51050b-low-charge-current-accuracy)). R_TERM = 10k gives about 60 mA termination (41.7 %). **Verify on the bench** that charging terminates (the 10 h safety timer is the backstop). If it misbehaves, TI's suggested fallback is BQ51003 + BQ25100 (one more IC).
+- Charge current is set by R_ILIM = 2k + 196R = 2196 Ω to **143 mA (0.45 C for the 320 mAh cell)**. The datasheet only characterizes K_ILIM = 314 AΩ for 500–1500 mA. TI engineers on E2E say lower settings work with reduced accuracy, as long as fast charge stays above 100 mA and termination above 30 mA ([TI E2E: low charge current accuracy](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/576502/bq51050b-low-charge-current-accuracy)). R_TERM = 10k gives about 60 mA termination (41.7 %). **Verify on the bench** that charging terminates (the 10 h safety timer is the backstop). If it misbehaves, TI's suggested fallback is BQ51003 + BQ25100 (one more IC).
 - The battery NTC is **on the PCB** (TH1, Murata NCP15XH103F03RC: 10 kΩ, B = 3380, the type the BQ51050B's internal 20 kΩ bias is designed for), on the back side, pressed against the cell. It connects straight to TS/CTRL, so any protected 2-wire cell works. Charging stops when the cell is too cold or hot (0 / 60 °C) and is reduced between 45 and 60 °C, with no extra resistors.
 - The `CHG` output goes to an MCU GPIO. **Qi-present wake:** `RECT` swings from about 5 V up to its clamp level, which is too wide for a plain divider into a 3.3 V pin. So `RECT` drives a BSS138 through a 1M/1M divider, and the BSS138 pulls `QI_DET_N` (1 MΩ pull-up) low on an RTC GPIO. Placing the device on the pad wakes the MCU, and the detector draws 0 µA off the pad.
 - **Rx coil**: an ~11 µH Qi receiver coil with a ferrite backing, ≤32 mm diameter (Würth WE-WPCC receiver family or equivalent stocked at LCSC). It sits against the **back wall**. Coil-to-pad distance must stay ≤5 mm including the wall.
@@ -175,7 +175,7 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
   - No off-the-shelf IP68 box is thin enough. The Hammond 1555C2GY works only as a bulky stop-gap (see enclosure.md).
 - **Materials** (in contact with skin and hot soapy water up to 45 °C):
   - Production: polypropylene (PP) or polycarbonate (PC). Suction cups are platinum-cure / food-grade silicone. No exposed metal (or 316L only).
-  - JLC3DP prototype: SLA resin is fine for testing but isn't certified body-safe, so seal it with a clear coat or use MJF PA12 with vapour smoothing. Treat prototypes as test units.
+  - JLC3DP prototype: SLA resin is fine for testing but isn't certified body-safe, so seal it with a clear coat or use MJF PA12 with vapor smoothing. Treat prototypes as test units.
 - All edges get ≥1.5 mm radii, since people may lean against it.
 
 ---
@@ -190,7 +190,7 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 
 ---
 
-## 6. Firmware behaviour (ESP-IDF, C)
+## 6. Firmware behavior (ESP-IDF, C)
 
 ```
            ┌─────────────┐  T1 wet (touch wake)   ┌──────────────┐
@@ -258,7 +258,7 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 | Size | 38 × 99.8 mm, 4 rounded corners (R5.5); no tabs (2026-11-29) |
 | Assembly | Single-side SMT (L4) |
 | Finish | ENIG (flat pads for the module, better for test pads) |
-| Solder mask | **White**. Through the translucent case, the electrodes read as soft grey panels, which is the front's level graphic |
+| Solder mask | **White**. Through the translucent case, the electrodes read as soft gray panels, which is the front's level graphic |
 | Keep-outs | No copper beneath or beside the module antenna. No copper pour on L1–L3 under the Qi coil footprint (coil is on the battery side, so this mainly matters for the ferrite outline) |
 | Test pads | 3V3, GND, EN, IO0, USB D+/D−, VBAT, for a pogo-pin jig |
 
@@ -308,12 +308,12 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 | 2026-11-19 | Notifications: ntfy (free). Pushover dropped |
 | 2026-11-19 | No local beeper |
 | 2026-11-19 | Tub is acrylic, so the PCB antenna module stays (no -1U variant needed) and standard silicone suction cups are used |
-| 2026-11-19 | BOM minimised to 7 capacitor + 4 resistor values. Dry reference electrode added (IO7) |
+| 2026-11-19 | BOM minimized to 7 capacitor + 4 resistor values. Dry reference electrode added (IO7) |
 | 2026-11-19 | Placement: electronics band on top under the antenna, electrodes below, battery behind the electrodes, thermal tab at the bottom. All parts on the back |
 | 2026-11-19 | Electrodes 30 × 9 mm, driven hatched L2 shield, idle pads HIGHZ. Polypropylene 1.2 mm wall recommended for production |
 | 2026-11-19 | BQ51050B datasheet checked: charge current must be ≥ 500 mA, so the cell grows to 1000 mAh (0.5 C). R_ILIM = 3 × 196R (534 mA), R_TERM = 10k (222 mA), NTC 10k B3380 direct. Added a 2nd 10 µF on RECT and 100 nF on BAT per the reference design |
 | 2026-11-19 | Enclosure: custom cup + radial O-ring plug + 4 × M2 screws (no epoxy). No suitable off-the-shelf IP68 box. PCB top corners R5.5 |
-| 2026-11-19 | Battery back to 500 mAh (403040, 4 mm thick). Charge at 262 mA (1k + 196R), below the BQ51050B's characterised range but endorsed by TI on E2E; bench-verify termination. NTC moved onto the PCB (TH1), J1 down to 2 wires. Enclosure 43.8 × 119.8 × 10.1 mm. Suction cups sourced (enclosure.md) |
+| 2026-11-19 | Battery back to 500 mAh (403040, 4 mm thick). Charge at 262 mA (1k + 196R), below the BQ51050B's characterized range but endorsed by TI on E2E; bench-verify termination. NTC moved onto the PCB (TH1), J1 down to 2 wires. Enclosure 43.8 × 119.8 × 10.1 mm. Suction cups sourced (enclosure.md) |
 | 2026-11-22 | Battery changed to a protected 320 mAh LiPo, 25.5 × 36 × 4.3 mm ([Amazon](https://a.co/d/00saOwxL)). R1 1k → 2k (C4109): charge 143 mA (0.45 C), termination ~60 mA. Foam is now the swelling buffer: 1.6 mm PORON installed at 1.25 mm, a +10 % swollen cell takes it to 0.82 mm (49 %). Enclosure 43.8 × 119.8 × 10.45 mm. Runtime estimate ~4 months |
 | 2026-11-22 | Bracket 80 → 72 mm and lips 3 → 2.5 mm so the side waterline grooves and the front alarm arrows are visible when docked. Finger-grip grooves on the sides of the dry top band. Non-JLC parts from Amazon, Digi-Key and McMaster only (O-ring now NBR) |
 | 2026-11-22 | Kept the compact size (not iPhone-sized: would look like a dropped phone, double the tub footprint, add only empty volume). Phone-like feel instead: front edge round 2.5 → 3 mm, "charges flat like a phone" in the docs |
@@ -326,19 +326,19 @@ Even at 2× worse in practice, it's still about 3 months. Measure on the bench w
 | 2026-11-24 | Firmware review: policy/tilt time was a float of ~1.7e9 s (128 s steps, no SNTP) → double; Wi-Fi reused/stopped per alert (second alert of a bath could fail, radio stayed on); no repeated "charging" alerts, charger keeps the light on until lifted; factory reset needs a double-tap; top-ups after BATH FULL re-alarm ("filling again"), 1 min checks near the line; low battery at check-ins, 3.45 V empty cut-off |
 | 2026-11-24 | Bring-up kit: bench build + USB console (fake level, alerts, sensors, LEDs, log), last-bath CSV on the settings page, calibration kept in flash, firmware version and unexpected restarts reported. Order: FDC and touch variants (3 + 2 boards), spare Qi/FOD tuning parts, plug_tight / plug_loose for the seal. J1 label fixed |
 | 2026-11-24 | One flash per board: the separate bench build is gone (USB attached = stay awake, emulate wakes, console; unplugged = real sleep), and `flash_unit.py` (was provision.py) writes bootloader, partitions, app and factory data in one esptool pass, production signed bootloader included |
-| 2026-11-26 | Usability simulator (`firmware/test/scenarios.c`): 14 bath-night situations against the real firmware logic, a copy of the main loop's sleep rules and a modelled bath. Found and fixed: false BATH FULL from splashing (alarm now needs the ~20 s trend line clear of the line by 2× its scatter, with most samples agreeing; each sample averages 4 readings over 1.6 s so the tub's ~2 s slosh can't alias); false "filling again" when kids climb in (repeats and re-alarms need a steady rise, not a step); a toddler's double-tap during the fill pre-silenced the alarm (ack only while sounding); a dribbling tap after silencing never re-alarmed; "too hot" never re-armed; drain + refill was one bath (no alerts for the second child); brim falling in mid-bath read as BATH FULL (now "under water" via the accelerometer); in-bath sleeps missed a resumed fill (wake armed on the next dry pad); FDC build saw nothing below 40 mm (PAD2–4 on touch now give the rate). Quick start: full line is before anyone gets in, Do Not Disturb/Focus setup, second phone. 50 scenario checks + 90 seeded splash runs |
-| 2026-11-29 | JLC preview fixes: U2/U4/U5 rotation, U1 centring, silkscreen reduced to labels that unambiguously mark their part (22 left, 0 overlaps). Break-off USB-C flash tab removed (J2, U6, C26, C27, R27–R30, mouse bites) to cut board cost; the board edge is straight again. Bring-up is a 3-wire cable: a cut USB cable's GND/D+/D− soldered to TP2/TP5/TP6 (ESP32-S3 native USB, no buttons), power from the cell or 3.8 V on TP7 |
+| 2026-11-26 | Usability simulator (`firmware/test/scenarios.c`): 14 bath-night situations against the real firmware logic, a copy of the main loop's sleep rules and a modeled bath. Found and fixed: false BATH FULL from splashing (alarm now needs the ~20 s trend line clear of the line by 2× its scatter, with most samples agreeing; each sample averages 4 readings over 1.6 s so the tub's ~2 s slosh can't alias); false "filling again" when kids climb in (repeats and re-alarms need a steady rise, not a step); a toddler's double-tap during the fill pre-silenced the alarm (ack only while sounding); a dribbling tap after silencing never re-alarmed; "too hot" never re-armed; drain + refill was one bath (no alerts for the second child); brim falling in mid-bath read as BATH FULL (now "under water" via the accelerometer); in-bath sleeps missed a resumed fill (wake armed on the next dry pad); FDC build saw nothing below 40 mm (PAD2–4 on touch now give the rate). Quick start: full line is before anyone gets in, Do Not Disturb/Focus setup, second phone. 50 scenario checks + 90 seeded splash runs |
+| 2026-11-29 | JLC preview fixes: U2/U4/U5 rotation, U1 centering, silkscreen reduced to labels that unambiguously mark their part (22 left, 0 overlaps). Break-off USB-C flash tab removed (J2, U6, C26, C27, R27–R30, mouse bites) to cut board cost; the board edge is straight again. Bring-up is a 3-wire cable: a cut USB cable's GND/D+/D− soldered to TP2/TP5/TP6 (ESP32-S3 native USB, no buttons), power from the cell or 3.8 V on TP7 |
 | 2026-11-29 | Board to 38 × 99.8 mm (JLC's ≤ 100 mm tier): TMP117 tab removed, U3 + C20 on the back behind PAD1 (not thermally isolated: slower, slightly low; fine for first protos), PAD1 7 mm tall (top in line, so pad tops and the alarm line are unchanged), R5.5 on all four corners. SENSE_3V3 hops the GND lane on In2 in the PAD1/PAD2 gap (no vias behind a pad). Firmware: PAD1 maps onto its real span; FDC starting gain 1.35; the above-range trend uses REF's real 8 mm span (fixes lost repeats for a slow tap). Case 43.8 × 107.6 × 10.45 mm, O-ring 82 × 1.5 (3.9 % stretch), no thermal window or gap pad |
 | 2026-11-19 | Branding: working name "brim", drop-to-the-brim mark, foam/tide/deep/aqua palette, Inter type. Debossed logo + wordmark on the dry front band, alarm-level chevrons, Qi target over the coil on the back (docs/branding.md) |
 | 2026-11-19 | Brand rev B: ripple (pebble-in-water) mark, muted palette (mist / slate / ink / sea glass), unpainted deboss. Case: 2.5 mm front round, graduated level scale with pad numbers, alarm chevron, waterline groove on the sides, Qi coil outline on the back |
 | 2026-11-19 | Markings simplified: level horizontal scale on the left margin only (ticks + pad numbers in one column), alarm chevron on the right; Qi outline is one plain ring (no dashes or alignment ticks) |
-| 2026-11-19 | Front markings reverted to the clean look: no scale or numbers. The electrodes show through the translucent cup as grey panels (white solder mask); small alarm arrows on both edges |
+| 2026-11-19 | Front markings reverted to the clean look: no scale or numbers. The electrodes show through the translucent cup as gray panels (white solder mask); small alarm arrows on both edges |
 | 2026-11-20 | ESP32-S3-MINI-1 footprint corrected (20.5 mm body). Qi coil: TDK WR303050-12F5-ID (8.23 µH); C_s 310 nF, C_d 3.3 nF. All LCSC numbers filled. Hand routing + autorouter prep. Firmware written and building; bring-up plan |
 | 2026-11-20 | Level sensing: touch firmware made ratiometric (live reference: divide by a covered pad below; simulated 1.8 mm worst case at ×0.85–1.15 coupling vs 7.9 mm learned-only). FDC1004 added as a fit option on the same PCB (R22–R26 links, U5 in the electronics band). Firmware modes touch / fdc / compare. Choice decided on the bench per docs/sensing-options.md |
 | 2026-11-20 | FDC1004 path is the default: FDC-only build (R11, R15, R16, R17, R20 DNP; PAD2 wakes), firmware default mode `fdc` with automatic touch fallback. Touch and both builds kept as variants |
 | 2026-11-20 | Break-off USB-C flash tab (J2 HRO TYPE-C-31-M-12, own XC6220 LDO U6, CC Rd = 2 × 10k each): first flash is plug-in-and-flash with no battery or buttons; tab snapped off before assembly. Firmware stays awake while USB is attached |
 | 2026-11-22 | J2 (C165948) checked against the HRO TYPE-C-31-M-12 drawing: pinout, pad pitch, peg holes and shell slots match the KiCad footprint (within the drawing's ±0.05 mm). Moved J2 0.76 mm outward: the drawing puts the PCB edge 5.79 mm in front of the peg holes, so the shell overhangs the tab edge by ~0.5 mm and the plug's overmould can't hit the board before it fully seats |
-| 2026-11-22 | Flash tab breaks clean enough to skip filing: mouse bites centred on the board edge on all three bridges (two new ones flank the middle bridge's inner-layer traces). The enclosure fit check now models a 0.6 mm rough stub on the right edge: 0 interference with the 0.7 mm side clearance |
+| 2026-11-22 | Flash tab breaks clean enough to skip filing: mouse bites centered on the board edge on all three bridges (two new ones flank the middle bridge's inner-layer traces). The enclosure fit check now models a 0.6 mm rough stub on the right edge: 0 interference with the 0.7 mm side clearance |
 | 2026-11-22 | Brand mark rev C: a rectangular bathtub in isometric view with a tap, filled to just below the brim (replaces the ripple). Same geometry drives the case deboss, the logo, a compact app/fav icon and the settings-page header served by the firmware |
-| 2026-11-22 | Rev C additions: LIS2DW12 accelerometer (always on, ~1 µA; motion wake, double-tap acknowledge, tilt check), AW2013 I²C RGB LED driver + XL-1615 RGB LED replacing the green LED, 20 mm piezo disc bonded inside the plug driven in antiphase from GPIO16/17. LED and AW2013 sit on the switched sensor rail (an always-on anode would back-feed the unpowered driver), so the LED is capped at 5 mA per colour and pauses during FDC1004 conversions. KTD2026 was out of stock at JLC, hence the AW2013. A case-humidity sensor (SHTC3, seal-leak warning) was tried and dropped; the humidity-indicator dot and the leak test cover the seal |
+| 2026-11-22 | Rev C additions: LIS2DW12 accelerometer (always on, ~1 µA; motion wake, double-tap acknowledge, tilt check), AW2013 I²C RGB LED driver + XL-1615 RGB LED replacing the green LED, 20 mm piezo disc bonded inside the plug driven in antiphase from GPIO16/17. LED and AW2013 sit on the switched sensor rail (an always-on anode would back-feed the unpowered driver), so the LED is capped at 5 mA per color and pauses during FDC1004 conversions. KTD2026 was out of stock at JLC, hence the AW2013. A case-humidity sensor (SHTC3, seal-leak warning) was tried and dropped; the humidity-indicator dot and the leak test cover the seal |
 | 2026-11-29 | AW2013 LED driver (U9) and its capacitor C31 removed: the ESP32-S3 drives the RGB LED directly with LEDC PWM on GPIO26 / 18 / 47 through three 196 Ω resistors (R33-R35, in U9's place). Removes the 0.4 mm-pitch DFN (the riskiest part to assemble) and a BOM line; LEDC on the RC_FAST clock keeps patterns running in automatic light sleep. |

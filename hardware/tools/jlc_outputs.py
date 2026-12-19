@@ -45,13 +45,13 @@ ROT_FIX = {}          # e.g. {"SOT-23": 180} after checking the JLC preview
 # 2026-12-09: JLC's engineer confirmed U2 a further 180 deg and U7 90 deg CCW (their pin-1 dot on our pad 1; the
 # pin-1 silk marks were missing from that order's gerbers, so their first preview couldn't be checked)
 ROT_FIX_REF = {"U2": 270, "U4": 90, "U5": 90, "U1": 180, "U7": 90}   # U1: JLC drew the ESP32 antenna at the wrong end
-# JLC places each part by the centre of its pad field. Where KiCad's footprint origin is elsewhere (J2 USB-C:
-# origin 1.5 mm in front of the pads; U1 ESP32-S3-MINI-1: body centre, 2.55 mm from the pads because of the
-# antenna end) the model landed off the pads in the JLC preview (2026-11-29), so the CPL gives pad-field centres.
+# JLC places each part by the center of its pad field. Where KiCad's footprint origin is elsewhere (J2 USB-C:
+# origin 1.5 mm in front of the pads; U1 ESP32-S3-MINI-1: body center, 2.55 mm from the pads because of the
+# antenna end) the model landed off the pads in the JLC preview (2026-11-29), so the CPL gives pad-field centers.
 
 
-def pad_centre_offsets(pcb):
-    """{ref: (dx, dy)} board mm from the footprint origin to the centre of its pads' bounding box"""
+def pad_center_offsets(pcb):
+    """{ref: (dx, dy)} board mm from the footprint origin to the center of its pads' bounding box"""
     out = {}
     for fp in pcbnew.LoadBoard(pcb).GetFootprints():
         ps = [(p.GetPosition().x / 1e6, p.GetPosition().y / 1e6) for p in fp.Pads()]
@@ -63,8 +63,8 @@ def pad_centre_offsets(pcb):
     return out
 
 
-# Overrides (board mm from the KiCad origin) where the pad-centre rule is not enough. None now: U1's earlier
-# "shift" was JLC drawing the module 180 deg round about its pad centre, fixed by the rotation above (2026-11-29)
+# Overrides (board mm from the KiCad origin) where the pad-center rule is not enough. None now: U1's earlier
+# "shift" was JLC drawing the module 180 deg round about its pad center, fixed by the rotation above (2026-11-29)
 POS_OVERRIDE_REF = {}
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 
@@ -110,7 +110,7 @@ def main():
     pos_file = os.path.join(OUT, "pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", pos_file, PCB], check=True, capture_output=True)
-    offs = pad_centre_offsets(PCB)
+    offs = pad_center_offsets(PCB)
     with open(pos_file) as f:
         for r in csv.DictReader(f):
             if r["Ref"].startswith(NOT_PLACED) or r["Ref"] in DNP:

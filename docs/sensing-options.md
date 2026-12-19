@@ -35,7 +35,7 @@ The firmware probes for the FDC1004 at 0x50 on the first boot. If it answers, it
 - **keeps the sensor rail on** whenever it is awake, for the same reason.
 - **interleaves the two converters**. The touch FSM is paused while the FDC converts (`sense_pause`/`sense_resume`), so the two never drive the pads at the same time.
 
-On the "both" board each converter still sees the other's input capacitance as a fixed load on the shared pads. The baselines absorb it, but the absolute sensitivities are a little lower than on single-option boards. Use the "both" board to compare behaviour (drift, films, return path, noise) on identical water. Confirm the final choice on a single-option board.
+On the "both" board each converter still sees the other's input capacitance as a fixed load on the shared pads. The baselines absorb it, but the absolute sensitivities are a little lower than on single-option boards. Use the "both" board to compare behavior (drift, films, return path, noise) on identical water. Confirm the final choice on a single-option board.
 
 ### Choosing the mode
 

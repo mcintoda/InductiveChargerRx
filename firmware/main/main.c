@@ -7,7 +7,7 @@
 //            notify via ntfy, sleep again once the level is steady or the bath is drained
 //
 // On the device itself (rev C): RGB status LED, piezo sounder for local alarms (works without Wi-Fi),
-// double-tap on the case = acknowledge the alarm, LIS2DW12 wakes on motion (tap / pick up -> battery colour)
+// double-tap on the case = acknowledge the alarm, LIS2DW12 wakes on motion (tap / pick up -> battery color)
 // and flags a tilted / fallen device during a bath.
 //
 // Level sensing (settings page, docs/sensing-options.md):

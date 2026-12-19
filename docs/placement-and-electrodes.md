@@ -12,7 +12,7 @@ this repo:
 
 ---
 
-## 1. Minimised component set
+## 1. Minimized component set
 
 All passives were collapsed onto a few standard values. That gives fewer JLC feeder setups
 (each extended part costs a loading fee) and fewer chances to mix up parts.
@@ -25,7 +25,7 @@ All passives were collapsed onto a few standard values. That gives fewer JLC fee
 
 How each merge was done:
 - **Qi series resonant capacitor C_s** = 100n + 100n + **22n** = 222 nF, reusing the decoupling and COMM-cap values. That replaces the dedicated 33 nF part. Resonance with an 11 µH coil is 102 kHz, within the coil's own tolerance, and is bench-tuned anyway.
-- **Charge-current setting**: R_ILIM = R1 + R_FOD = 2k + 196R = 2196 Ω, giving I_BULK = 314 AΩ / 2196 Ω = **143 mA** (0.45C for the 320 mAh cell). That's below the datasheet's characterised 500–1500 mA range, which TI says on E2E is acceptable with reduced accuracy ([TI E2E: low charge current accuracy](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/576502/bq51050b-low-charge-current-accuracy)). TI recommends starting R_FOD at about 200 Ω, which matches 196R.
+- **Charge-current setting**: R_ILIM = R1 + R_FOD = 2k + 196R = 2196 Ω, giving I_BULK = 314 AΩ / 2196 Ω = **143 mA** (0.45C for the 320 mAh cell). That's below the datasheet's characterized 500–1500 mA range, which TI says on E2E is acceptable with reduced accuracy ([TI E2E: low charge current accuracy](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/576502/bq51050b-low-charge-current-accuracy)). TI recommends starting R_FOD at about 200 Ω, which matches 196R.
 - **Qi-present detector**: the 100k/100k divider became 1M/1M. The BSS138 gate still sees RECT/2 (2.5 V at 5 V RECT, 7.5 V worst case), and the off-pad current is still 0.
 - **Touch series resistors**: 510R → 1k, shared with the LED resistor. With about 1 pF of pad capacitance the RC is 1 ns, which doesn't matter at the touch peripheral's ~1 MHz rate, and the larger value improves ESD/RF filtering.
 - **Decoupling and bulk**: all 1 µF caps are one 25 V part, all 10 µF caps are one 25 V 0805 part (also good enough for RECT), and all 100 nF caps are one 50 V 0603 part (also good enough for the resonant tank).
@@ -44,7 +44,7 @@ the **back** (single-sided SMT at JLC). Height bands, from the top (dry) to the 
 
 | Band (from top) | Height | Contents | Why here |
 |---|---|---|---|
-| 0–4.6 mm | 4.6 | ESP32-S3 antenna. **No copper on any layer** across the full width | Must stay above the water. 2.4 GHz is absorbed within millimetres of water |
+| 0–4.6 mm | 4.6 | ESP32-S3 antenna. **No copper on any layer** across the full width | Must stay above the water. 2.4 GHz is absorbed within millimeters of water |
 | 4.6–29.5 mm | 25 | All electronics: module, Qi charger, LDO, detector, touch resistors, test pads, coil + battery solder pads. Solid GND on all 4 layers | Kept dry and close together. The GND pours end before the electrodes start |
 | 32–38 mm | 6 | **REF** dry reference electrode | Never wet in normal use. Tracks drift from temperature, humidity and nearby hands. If it does get wet, the water is far above the alarm level |
 | 42–101 mm | 60 | **Level electrodes PAD6 … PAD1**, 30 × 9 mm at 10 mm pitch | The 60 mm sensing range. PAD6 top = default alarm level |
@@ -64,7 +64,7 @@ the **back** (single-sided SMT at JLC). Height bands, from the top (dry) to the 
 **Checks run on the placement**: no courtyard overlaps, every part inside the outline, KiCad DRC shows
 no clearance / keep-out / footprint errors. Only unrouted nets, silkscreen cosmetics,
 and thermal-spoke warnings remained at that stage; the board is now fully routed (see [pcb-routing.md](pcb-routing.md)). The QFN's built-in 0.2 mm
-thermal vias were dropped in favour of 0.3 mm vias (JLC standard) to be added during routing.
+thermal vias were dropped in favor of 0.3 mm vias (JLC standard) to be added during routing.
 
 ### Layer usage
 
@@ -132,7 +132,7 @@ shield load on the first boards.*
 
 A continuous 0.1 mm run-off film above the waterline is the worst case.
 - **Idle electrodes must not be grounded.** When grounded, the film couples the measured pad
-  sideways into its grounded neighbours. The second pad above the water then reads up to 38 %
+  sideways into its grounded neighbors. The second pad above the water then reads up to 38 %
   "wet" and the first up to 45 %.
 - **Idle electrodes in HIGHZ** (`touch_pad_set_idle_channel_connect(TOUCH_PAD_CONN_HIGHZ)`) float up to the
   shield potential through their large coupling to L2. The false signal is then ≤ 1 % from the

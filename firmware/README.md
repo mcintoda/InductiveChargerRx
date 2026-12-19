@@ -78,7 +78,7 @@ make -C test          # level estimation, film rejection, drift, fill rate, alar
 The phone gets every alert through ntfy. The device also signals on its own, so a full bath is noticed even when
 the phone is in another room or the Wi-Fi is down.
 
-| LED (RGB, 5 mA per colour) | Meaning |
+| LED (RGB, 5 mA per color) | Meaning |
 |---|---|
 | Cyan blink | Waiting for Wi-Fi setup (join **brim-setup-XXXX**) |
 | Amber breathing / green steady | On the charger: charging / charged |
@@ -99,7 +99,7 @@ battery, Wi-Fi gone, broken), the server delivers it. Once a week it also sends 
 | Gesture | Effect |
 |---|---|
 | **Double-tap the case** during an alarm | Acknowledge: no more repeats or beeps this bath (two green flashes + a chirp) |
-| Tap or pick it up while it sleeps | Shows the battery colour, then back to sleep |
+| Tap or pick it up while it sleeps | Shows the battery color, then back to sleep |
 
 Other checks:
 - **Tilt.** At the start of each bath brim learns which way is "up" in its bracket. If it is tilted more than

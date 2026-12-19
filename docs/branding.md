@@ -35,7 +35,7 @@ The mark is built by projecting a 3-D tub (`TUB3D` in `brand.py`) to 2-D polygon
 | ink | `#2F3A45` | Wordmark in print / docs |
 | sea glass | `#9CC3B9` | Quiet accent (LED glow, highlights). Use sparingly |
 
-On the device the branding is **unpainted deboss**: it reads as a soft shadow in the same colour as the part,
+On the device the branding is **unpainted deboss**: it reads as a soft shadow in the same color as the part,
 which keeps it understated. The mockup shows it that way.
 
 ## Typography
@@ -49,7 +49,7 @@ which keeps it understated. The mockup shows it that way.
 |---|---|---|
 | Front edge | **2.5 mm soft round** (was 1.5) | Pebble-like, comfortable to handle. The flat sensing wall sits entirely inside the round |
 | Front, dry top band | Bathtub mark + wordmark | Branding above the waterline, over the electronics |
-| Front, electrode band | **The electrodes are the graphic.** Through the translucent mist cup, the six level pads and the REF pad show as soft grey panels: copper under a **white solder mask** on the PCB front. No numbers, no ticks | Shows exactly where each detection level is, with no extra marks and nothing cut into the sensing wall |
+| Front, electrode band | **The electrodes are the graphic.** Through the translucent mist cup, the six level pads and the REF pad show as soft gray panels: copper under a **white solder mask** on the PCB front. No numbers, no ticks | Shows exactly where each detection level is, with no extra marks and nothing cut into the sensing wall |
 | Front, both margins | Small **alarm arrows** at the default alarm level (top of pad 6), outside the electrodes | Where the alarm triggers by default |
 | Both long sides | **Waterline groove** (0.8 × 0.3 mm) at the default alarm level, wrapping the side walls | Styling line plus a visible alarm level when looking at the device edge-on in the bracket |
 | Back (Qi face) | **Coil outline**: one plain 30 mm ring exactly over the Ø30 coil, with "Qi" and "charge this side" inside | Shows where the coil is. A round Qi coil works at any rotation, so there are no orientation marks |
@@ -64,8 +64,8 @@ Details that keep the markings from hurting function:
 ## Making it look right
 | Build | Cup (mist) | Plug + bracket (slate) |
 |---|---|---|
-| JLC3DP SLA prototype | White or clear resin (a light sanding gives a frosted mist look) | Grey resin, or spray slate on the outside only (keep paint off the O-ring bore and groove) |
-| JLC3DP MJF PP | Natural PP (translucent grey-white) | Natural or dyed grey |
+| JLC3DP SLA prototype | White or clear resin (a light sanding gives a frosted mist look) | Gray resin, or spray slate on the outside only (keep paint off the O-ring bore and groove) |
+| JLC3DP MJF PP | Natural PP (translucent gray-white) | Natural or dyed gray |
 | Production (injection-molded PP) | Natural PP, light matte texture (VDI 24) except the sensing wall, which stays smooth | PP with a slate masterbatch matched to `#61798A` |
 
 Leave the debosses unpainted for the quiet look.

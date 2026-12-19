@@ -11,6 +11,6 @@ menu "brim"
         range 1 100
         default 25
         help
-            Scales every LED colour. 100 = full drive (about 6 mA red, 3 mA green/blue): too bright on the bench
+            Scales every LED color. 100 = full drive (about 6 mA red, 3 mA green/blue): too bright on the bench
             through the clear cup. The bench console's `led bright <pct>` changes it until the next restart.
 endmenu

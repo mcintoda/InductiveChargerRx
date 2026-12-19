@@ -35,7 +35,7 @@ def main():
         t.SetPosition(pcbnew.VECTOR2I(p.x, p.y + int(r) + pcbnew.FromMM(0.15 + 0.4)))
         b.Add(t)
     pcbnew.SaveBoard(f, b)
-    print("labelled", ", ".join(f"{k} {v}" for k, v in NAMES.items()))
+    print("labeled", ", ".join(f"{k} {v}" for k, v in NAMES.items()))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 // Notification policy: what to tell the phone, when (pure logic, host-testable).
 //
-// Bath-night behaviour it has to get right (firmware/test/scenarios.c plays each one):
+// Bath-night behavior it has to get right (firmware/test/scenarios.c plays each one):
 //   - splashing near the line is not "full": the level is a short trend line through the last ~20 s, and it must be
 //     confidently past the line (by more than its own scatter)
 //   - people climbing in raise the water in a step; a tap raises it steadily. Repeats and "filling again" need a

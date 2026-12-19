@@ -79,7 +79,7 @@ esp_err_t fdc_read_all(fdc_state_t *st, float pf[FDC_CH])
         for (int tries = 0; tries < 6; tries++) {          // keep the input within the +-15 pF window
             err = measure(dev, n, st->capdac[n], &v);
             if (err != ESP_OK) break;
-            int step = (int)(v / CAPDAC_PF);                // re-centre the CAPDAC on the input
+            int step = (int)(v / CAPDAC_PF);                // re-center the CAPDAC on the input
             if ((v > 12.0f || v < -12.0f) && step != 0) {
                 int c = st->capdac[n] + step;
                 c = c < 0 ? 0 : (c > 31 ? 31 : c);

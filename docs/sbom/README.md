@@ -35,11 +35,11 @@ ESP-IDF 5.3.2 and wpa_supplicant 2.10. All are fixed in 5.3.6 (which bundles Mbe
 | CVE-2026-34874 | 7.5 | Mbed TLS NULL write in distinguished-name parsing | **Yes**: a man-in-the-middle could send a crafted certificate chain during the TLS handshake to the ntfy server (crash, before verification) |
 | CVE-2026-25835, CVE-2026-34871 | 7.7, 6.7 | Mbed TLS PRNG seeding | **Possibly**: weaker randomness in TLS |
 | CVE-2026-25834 | 6.5 | Mbed TLS algorithm downgrade | **Possibly**, in the TLS client |
-| CVE-2025-27810 | 5.4 | Uninitialised Finished message after allocation failure | Low: needs out-of-memory mid-handshake |
+| CVE-2025-27810 | 5.4 | Uninitialized Finished message after allocation failure | Low: needs out-of-memory mid-handshake |
 | CVE-2026-25833 | 7.5 | Overflow in `x509_inet_pton_ipv6` | Only if the ntfy server is set as an IPv6 literal |
 | CVE-2026-34872, -34875 | 9.1, 9.8 | Finite-field DH (DHE) issues | Low: needs a malicious server that holds a trusted certificate |
 | CVE-2025-27809 | 5.4 | Hostname not checked unless set | No: esp-tls always sets the hostname |
-| CVE-2026-34873, -34877, CVE-2025-47917, -48965, -49600, -49601, -52496, -52497, -54764, -59438, -66442, -49087, CVE-2026-34876 | 4.0–9.8 | Server-side session resumption, context serialisation, certificate writing, LMS, x86 AES-NI, PEM, local timing, LLVM-only, PKCS#7 CBC, multipart CCM API | No: features or platforms brim doesn't use |
+| CVE-2026-34873, -34877, CVE-2025-47917, -48965, -49600, -49601, -52496, -52497, -54764, -59438, -66442, -49087, CVE-2026-34876 | 4.0–9.8 | Server-side session resumption, context serialization, certificate writing, LMS, x86 AES-NI, PEM, local timing, LLVM-only, PKCS#7 CBC, multipart CCM API | No: features or platforms brim doesn't use |
 | CVE-2025-66409, CVE-2025-55297 | 9.1, 8.8 | ESP-IDF Bluetooth AVRCP, BluFi example | No: Bluetooth isn't built |
 | CVE-2023-52160 | 6.5 | wpa_supplicant PEAP bypass | No: WPA2-PSK only (enterprise Wi-Fi not used) |
 

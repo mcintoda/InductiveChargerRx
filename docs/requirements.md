@@ -92,7 +92,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 |---|---|---|---|---|
 | SYS-SAF-01 | No conductor shall be exposed to the water; maximum internal voltage 4.2 V. | Shock | I | Met |
 | SYS-SAF-02 | The cell shall be protected against overcharge, overdischarge, overcurrent and short circuit, charged ≤ 0.5 C, and the enclosure shall allow +10 % cell swelling without load on the case. | Li-ion safety | A: design §5, enclosure fit check | Met |
-| SYS-SAF-03 | Charging shall happen only out of the bath; the guide shall say the pad stays out of the wet zone. | Mains device | I | Met |
+| SYS-SAF-03 | Charging shall happen only out of the bath; the guide shall say the pad stays out of the wet zone. | Wall-powered device | I | Met |
 | SYS-SAF-04 | Outer materials shall be suitable for skin contact in production (PP or certified material; resin prototypes are test units only). | Body contact | I | Open (production material) |
 | SYS-SAF-05 | All user-facing material shall state that brim watches the water, not the child, and that children must never be left alone in the bath. | Safety position, liability | I: site, guide | Met |
 

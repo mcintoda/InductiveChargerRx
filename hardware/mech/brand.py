@@ -4,7 +4,7 @@
 All features are shallow debosses or grooves: no paint, inserts or glue required.
   front (cup) : bathtub mark + wordmark in the dry top band; small alarm arrows on both margins at
                 the default alarm level. No scale: through the translucent cup the electrodes show as
-                soft grey panels (copper under white solder mask). Nothing is cut over the electrodes.
+                soft gray panels (copper under white solder mask). Nothing is cut over the electrodes.
   sides (cup) : a WATERLINE groove around both long sides at the default alarm level, and
                 finger-grip grooves (front half of the wall only) in the dry top band.
   back (plug) : bathtub mark + wordmark, the Qi COIL OUTLINE (one 30 mm ring exactly over the coil),
@@ -25,9 +25,9 @@ FONT_SMALL = os.path.join(FONT_DIR, "Inter-Medium.otf")
 # muted palette
 PALETTE = {
     "mist": "#E8ECEA",        # cup: soft warm white / natural translucent PP
-    "slate": "#61798A",       # plug + bracket: muted blue-grey
+    "slate": "#61798A",       # plug + bracket: muted blue-gray
     "ink": "#2F3A45",         # text, marks
-    "sea glass": "#9CC3B9",   # accent: ripple centre, LED glow
+    "sea glass": "#9CC3B9",   # accent: ripple center, LED glow
 }
 DEBOSS = 0.35                 # mm
 
@@ -40,7 +40,7 @@ ISO_GAP = 0.045                  # gap between parts, as a fraction of the mark 
 
 
 def iso_polys():
-    """{'tub': polygons (rim + walls + feet), 'water': polygon}, normalised to width 1, centred on (0, 0), y up."""
+    """{'tub': polygons (rim + walls + feet), 'water': polygon}, normalized to width 1, centered on (0, 0), y up."""
     from shapely import affinity
     from shapely.geometry import LineString, Polygon, box
     from shapely.ops import unary_union
@@ -138,11 +138,11 @@ def back(solid, x, y, z_face):   # back is seen from +Z
 
 # ---------------- geometry helpers tied to the electrodes ----------------
 def pad_levels(E):
-    """Device Y of: tick positions (pad boundaries, bottom..top) and pad centres (pad 1..6)."""
+    """Device Y of: tick positions (pad boundaries, bottom..top) and pad centers (pad 1..6)."""
     ticks = [E.pcb_to_dev(19, 101.0)[1]] + [E.pcb_to_dev(19, 91.5 - 10 * j)[1] for j in range(5)] + \
             [E.pcb_to_dev(19, 42.0)[1]]
-    centres = [E.pcb_to_dev(19, 46.5 + (6 - k) * 10)[1] for k in range(1, 7)]
-    return ticks, centres
+    centers = [E.pcb_to_dev(19, 46.5 + (6 - k) * 10)[1] for k in range(1, 7)]
+    return ticks, centers
 
 
 def scale_geometry(E):
@@ -160,7 +160,7 @@ def front_features(E):
     feats.append(front(MARK(11.0, DEBOSS), 0, y_mark))
     feats.append(front(text_solid(NAME, 6.5, DEBOSS), 0, y_word))
     # alarm-level arrows on both front margins (outside the electrodes), tips at the default alarm line.
-    # No scale: the electrodes themselves show through the translucent cup as soft grey panels
+    # No scale: the electrodes themselves show through the translucent cup as soft gray panels
     # (copper under WHITE solder mask), which is the level graphic.
     ticks, _ = pad_levels(E)
     y_alarm = ticks[-1]

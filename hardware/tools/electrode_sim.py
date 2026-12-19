@@ -124,7 +124,7 @@ class Model:
         # current out of the driven electrode = sum of its node residuals
         da, db = PADS[driven]
         drv = [n for n in fx if fixed[n] == 1.0 and n % nz == j0 and da <= h[n // nz] <= db]
-        I = (A[drv] @ phi).sum()                       # per metre of depth (mm units cancel)
+        I = (A[drv] @ phi).sum()                       # per meter of depth (mm units cancel)
         return (I.imag / self.w) * W_PAD * 1e12        # pF
 
 

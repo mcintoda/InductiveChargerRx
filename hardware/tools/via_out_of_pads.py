@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move vias out of soldered pads: remove each via whose centre lies in an SMD pad that gets solder paste (plus its
+"""Move vias out of soldered pads: remove each via whose center lies in an SMD pad that gets solder paste (plus its
 stub tracks), then let fixroute.py reroute those connections with its no-via-in-pad rule. Exposed thermal pads
 (> 1.5 mm2) keep their deliberate vias. The board is only kept if DRC still shows 0 unconnected items.
 

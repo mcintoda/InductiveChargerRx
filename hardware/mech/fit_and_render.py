@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit check (internal parts vs cup/plug) and renders for the enclosure study.
 
-Internal parts are modelled as simple solids at their real positions:
+Internal parts are modeled as simple solids at their real positions:
   PCB 38 x 112 x 1.0 (top corners R5.5) pressed on the front wall,
   ESP32-S3-MINI-1 module 15.4 x 20.65 x 2.4 (KiCad outline) on the back of the PCB,
   protected LiPo 320 mAh (25.5 x 36 x 4.3) behind the electrode band, Qi coil TDK WR303050 (30 x 29.6 x 0.94) behind the battery,
@@ -102,7 +102,7 @@ def main():
     print(f"Battery swelling: +{sw:.2f} mm (+{E.BATT_SWELL:.0%}) -> foam {E.FOAM_NOM:.2f} -> {E.FOAM_SWOLLEN:.2f} mm "
           f"({1 - E.FOAM_SWOLLEN / E.FOAM_FREE:.0%} compression of {E.FOAM_FREE} mm free; limit 50 %)")
 
-    # ---- cross-section through the battery/coil (Y = battery centre) ----
+    # ---- cross-section through the battery/coil (Y = battery center) ----
     bx, by = E.pcb_to_dev(19.0, 68.0)
     fig, axes = plt.subplots(2, 1, figsize=(9, 6.2))
     colors = {"cup": "#9bb7d4", "plug": "#3b6fb6", "pcb": "#2e7d32", "module": "#666", "battery": "#d4a017",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brand assets (rev B): logo lockup, colour mockup (front / back / side / bracket) and line
+"""Brand assets (rev B): logo lockup, color mockup (front / back / side / bracket) and line
 drawings of the real CAD faces.  Marks are drawn from the same CadQuery geometry as the deboss.
 
     python3 hardware/mech/brand_render.py

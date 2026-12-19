@@ -10,7 +10,7 @@
      GND items that only reach a pour island get a via into the In1 GND plane instead.
 3. Refill zones, write the DRC report.
 
-Obstacles are rasterised with PIL at 0.05 mm per cell, grown by clearance + half the track (or via) size.
+Obstacles are rasterized with PIL at 0.05 mm per cell, grown by clearance + half the track (or via) size.
 """
 import heapq
 import math
@@ -28,7 +28,7 @@ RPT = os.path.join(HW, "kicad", "route", "drc.rpt")
 OX, OY = 100.0, 50.0
 RES = 0.05                         # mm per cell
 TRACK_W, CLR, VIA_D, VIA_DRILL, EDGE_CLR, HOLE_CLR = 0.2, 0.15, 0.6, 0.3, 0.5, 0.25   # clearance: .kicad_pro Default
-MARGIN = 0.035                     # rasterisation slack
+MARGIN = 0.035                     # rasterization slack
 LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
 VIA_COST = 25.0
 # rip-up windows (side, mm) tried in turn; FIXROUTE_WIDE=1 adds wider ones for a stubborn last connection
@@ -109,7 +109,7 @@ def on_layer(item, layer):
 
 
 def build_obstacles(board, g, net, grow, keepouts=True):
-    """Per layer: 1 = centre-line of new copper (track if grow = track rule, via if via rule) not allowed."""
+    """Per layer: 1 = center-line of new copper (track if grow = track rule, via if via rule) not allowed."""
     gnd = board.FindNet("GND").GetNetCode()
     maps = {}
     for lay in LAYERS + [pcbnew.In1_Cu]:

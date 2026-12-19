@@ -36,7 +36,7 @@ def main():
     text("-", pads["2"].x, pads["2"].y + below, 1.4)
     text("BATT", (pads["1"].x + pads["2"].x) // 2, pads["1"].y - MM(1.8), 0.8)                     # above: C25 is below
     pcbnew.SaveBoard(f, b)
-    print("battery pads labelled")
+    print("battery pads labeled")
 
 
 if __name__ == "__main__":

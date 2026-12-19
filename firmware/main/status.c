@@ -23,7 +23,7 @@ static const char *TAG = "status";
 #define STEP_MS   20
 static const int PIN[3] = {PIN_LED_R, PIN_LED_G, PIN_LED_B};
 static const ledc_channel_t CH[3] = {LEDC_CHANNEL_2, LEDC_CHANNEL_3, LEDC_CHANNEL_4};
-// colour balance: red runs ~6 mA peak through 196 R, green / blue ~3 mA (higher Vf); tune on the bench
+// color balance: red runs ~6 mA peak through 196 R, green / blue ~3 mA (higher Vf); tune on the bench
 static const float GAIN[3] = {0.55f, 1.0f, 1.0f};
 
 // t_rise, t_on, t_fall, t_off in ms; t_rise == 0 and t_fall == 0 = steady
@@ -61,7 +61,7 @@ static void set_duty(const uint32_t d[3])
     }
 }
 
-static void put(const pattern_t *p, float level)       // level 0..1 of the pattern's colour
+static void put(const pattern_t *p, float level)       // level 0..1 of the pattern's color
 {
     const uint8_t rgb[3] = {p->r, p->g, p->b};
     uint32_t d[3];

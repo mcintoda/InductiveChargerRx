@@ -145,9 +145,9 @@ that weren't confirmed by search in this session: check them on the order page.
 Scripts above check spacing, not meaning. Before sending a board out, also check:
 1. **Pin-1 / polarity mark on the silkscreen** for every U, D and Q (`pin1_marks.py` reports any it had to add;
    look at a bottom-view render). The assembler checks rotation by these marks.
-2. **Pin numbers against the datasheet** for every IC and polarised part (table below), including NC and reserved pins.
+2. **Pin numbers against the datasheet** for every IC and polarized part (table below), including NC and reserved pins.
 3. **Zone fills current** (stored fill area == refill), so the gerbers carry all copper.
-4. **CPL vs pads**: every placed part's CPL centre within 0.1 mm of its pad-field centre; CPL and BOM list the same parts.
+4. **CPL vs pads**: every placed part's CPL center within 0.1 mm of its pad-field center; CPL and BOM list the same parts.
 5. **Firmware pins** against the board: no strapping / PSRAM / flash pins used unless their config says they're free.
 6. **JLC placement preview**: pin-1 dot of every U, D, Q on pad 1.
 

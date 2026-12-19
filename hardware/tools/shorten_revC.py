@@ -13,7 +13,7 @@ import sys
 import pcbnew
 
 MM = pcbnew.FromMM
-BOTTOM = 149.8                     # 99.8 mm centre-line: stays under 100 mm with the 0.05 mm outline width
+BOTTOM = 149.8                     # 99.8 mm center-line: stays under 100 mm with the 0.05 mm outline width
 CUT_Y = 142.5
 BUS = {"SDA", "SCL", "SENSE_3V3", "GND"}
 
@@ -26,7 +26,7 @@ def main():
     pad = e1.Pads()[0]
     sz = pad.GetSize()
     if round(sz.y / 1e6, 2) > 8.0:
-        pad.SetSize(pcbnew.VECTOR2I(sz.x, sz.y - MM(2.0)))     # centred on the footprint: move it up 1 mm
+        pad.SetSize(pcbnew.VECTOR2I(sz.x, sz.y - MM(2.0)))     # centered on the footprint: move it up 1 mm
         p = e1.GetPosition()
         e1.SetPosition(pcbnew.VECTOR2I(p.x, p.y - MM(1.0)))
     # --- TMP117 and its capacitor behind PAD1, between the bus lanes and the PAD1 lane (x 116)

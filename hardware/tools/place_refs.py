@@ -5,7 +5,7 @@ For each part (ICs, connectors and test points first, then the bench-tuning part
 keep its current spot if it is already clear; otherwise try beside the part on each side, upright and turned
 90 deg, at 0.8 mm. A reference that fits nowhere is hidden from the silkscreen (it stays in the BOM / placement
 files and the assembly drawing). A label that isn't clearly next to its own part (within 0.5 mm of it, and its own
-part's centre at least 1.4x nearer than any other part's) is removed too. Board texts are moved off the edge the same way.
+part's center at least 1.4x nearer than any other part's) is removed too. Board texts are moved off the edge the same way.
 
     place_refs.py kicad/bath_monitor.kicad_pcb
 """
