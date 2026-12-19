@@ -251,16 +251,22 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
     double t0 = now_s();
     while (usb_serial_jtag_is_connected()) {
         vTaskDelay(pdMS_TO_TICKS(1000));
-        bool wake = power_on_charger() != charger || (timer_s && now_s() - t0 >= timer_s) ||
-                    (s_acc_fitted && accel_events());
-        if (!wake && touch_pad) {
+        const char *why = NULL;
+        if (power_on_charger() != charger) why = charger ? "taken off the charger" : "put on the charger";
+        else if (timer_s && now_s() - t0 >= timer_s) why = "timer";
+        else if (s_acc_fitted && accel_events()) why = "moved or tapped";
+        if (!why && touch_pad) {
             uint32_t raw[LVL_CH];
             lvl_cal_t c = s_cal;
-            wake = (!isnan(s_fake_mm) && s_fake_mm > lvl_pad_top_mm(touch_pad) - 4.5f) ||
-                   (sense_read(raw, 2) == ESP_OK && lvl_compute(&c, raw).raw_frac[touch_pad - 1] >= 0.5f);
+            if ((!isnan(s_fake_mm) && s_fake_mm > lvl_pad_top_mm(touch_pad) - 4.5f) ||
+                (sense_read(raw, 2) == ESP_OK && lvl_compute(&c, raw).raw_frac[touch_pad - 1] >= 0.5f))
+                why = "water at the wake pad";
         }
-        if (wake && s_web_running) wake = false;     // the bench page is open (maybe mid-upload): wake after it
-        if (wake) {
+        if (why && s_web_running) why = NULL;        // the bench page is open (maybe mid-upload): wake after it
+        if (why) {
+            // the 1 ms deep sleep resets the USB port: the monitor shows a COM error, then reconnects
+            ESP_LOGW(TAG, "wake: %s (USB reconnects)", why);
+            vTaskDelay(pdMS_TO_TICKS(50));            // let the log line out first
             esp_sleep_enable_timer_wakeup(1000);      // on top of the sources sleep_now armed: fires first
             esp_deep_sleep_start();
         }
