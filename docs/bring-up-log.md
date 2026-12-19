@@ -25,6 +25,10 @@ cost-model spreadsheet as well.
 | Deep-sleep current | — | |
 
 ### Firmware fixes found on this board
+- **`fake 200` restarted the board and then no alarm came.** The USB-attached wait woke up with `esp_restart()`,
+  which reloads RTC data, so the fake level (and the bath state) was lost. It now wakes through a 1 ms deep sleep,
+  a real wake that keeps RTC memory. The log line also got easier to read: `--` instead of `nan`, battery voltage,
+  and a `.` per dry sample.
 - **First DNS lookup after each Wi-Fi join failed** (`getaddrinfo() returns 202` after 7 s; the next lookup 4 s later
   worked) on the home mesh network, so the watchdog check-in failed on 2 boots in a row. Added a backup resolver
   (1.1.1.1, which lwIP uses only when the router's DNS times out) and 3 tries for the check-in, as alerts already
