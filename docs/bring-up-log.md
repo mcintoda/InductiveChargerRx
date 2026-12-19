@@ -21,6 +21,8 @@ cost-model spreadsheet as well.
 | LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
 | Piezo `beep` | — | |
 | Wi-Fi setup, "brim is connected" | ✅ | WPA3 home mesh network, RSSI −56 to −85 dBm on the open board depending on which access point it joins. ntfy 200, watchdog check-in 200 |
+| `alert test` | ✅ | Notification on the phone |
+| `fake 200`, full alarm | ✅ | BATH FULL notification received |
 | Qi charging | — | |
 | Deep-sleep current | — | |
 
