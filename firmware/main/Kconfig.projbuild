@@ -13,4 +13,12 @@ menu "brim"
         help
             Scales every LED color. 100 = full drive (about 6 mA red, 3 mA green/blue): too bright on the bench
             through the clear cup. The bench console's `led bright <pct>` changes it until the next restart.
+
+    config BRIM_WIFI_VERBOSE
+        bool "Verbose Wi-Fi / network log at boot"
+        default n
+        help
+            Off: the ESP-IDF Wi-Fi, PHY, netif, TLS and HTTP drivers log warnings and errors only, so the
+            bench log stays readable. brim's own lines (connected, ntfy result, watchdog) always show.
+            The bench console's `verbose on|off` switches it until the board is unplugged or reset.
 endmenu

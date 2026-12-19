@@ -367,6 +367,32 @@ static int cmd_sensors(int argc, char **argv)
     return 0;
 }
 
+#ifndef CONFIG_BRIM_WIFI_VERBOSE
+#define CONFIG_BRIM_WIFI_VERBOSE 0
+#endif
+RTC_DATA_ATTR static int8_t s_verbose = -1;          // -1 = Kconfig default; kept across deep-sleep wakes
+
+// the ESP-IDF network drivers: dozens of INFO lines per Wi-Fi join (state changes, PHY calibration, DHCP, TLS)
+static void net_log_verbose(bool on)
+{
+    static const char *tags[] = {"wifi", "wifi_init", "phy_init", "phy", "net80211", "pp", "esp_netif_handlers",
+                                 "esp_netif_lwip", "esp-tls", "esp-tls-mbedtls", "HTTP_CLIENT", "httpd",
+                                 "httpd_txrx", "httpd_parse", "httpd_sess", "httpd_uri", "esp_https_ota",
+                                 "esp_ota_ops", "dhcpc", "dhcps", "esp_sntp", "sntp"};
+    for (int i = 0; i < (int)(sizeof(tags) / sizeof(tags[0])); i++)
+        esp_log_level_set(tags[i], on ? ESP_LOG_INFO : ESP_LOG_WARN);
+}
+
+static int cmd_verbose(int argc, char **argv)
+{
+    if (argc >= 2 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        s_verbose = !strcmp(argv[1], "on");
+        net_log_verbose(s_verbose);
+    }
+    printf("Wi-Fi / network log: %s (verbose on|off)\n", s_verbose ? "verbose" : "warnings only");
+    return 0;
+}
+
 static int cmd_led(int argc, char **argv)
 {
     static const char *names[] = {"off", "setup", "charging", "charged", "monitor", "nearly", "alarm", "hot",
@@ -506,6 +532,8 @@ static void bench_console_start(void)
         {.command = "log", .help = "print the last bath log as CSV", .func = cmd_log},
         {.command = "resets", .help = "restart history: the last 8 restarts with time, cause and firmware", .func = cmd_resets},
         {.command = "web", .help = "open the settings / firmware-upload page for 10 min (as on the charger)", .func = cmd_web},
+        {.command = "verbose", .help = "verbose on|off: full Wi-Fi / network driver log, or warnings only",
+         .func = cmd_verbose},
         {.command = "recal", .help = "replace the dry calibration (device must be dry)", .func = cmd_recal},
     };
     esp_console_repl_t *repl = NULL;
@@ -776,6 +804,8 @@ void app_main(void)
     // pull-up warning (the pull-ups are external, 10k on the rail) and two pin dumps. Keep real errors only
     esp_log_level_set("i2c.master", ESP_LOG_ERROR);
     esp_log_level_set("gpio", ESP_LOG_WARN);
+    if (s_verbose < 0) s_verbose = CONFIG_BRIM_WIFI_VERBOSE;
+    net_log_verbose(s_verbose);
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
