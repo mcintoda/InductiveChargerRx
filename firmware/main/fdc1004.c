@@ -52,8 +52,10 @@ static esp_err_t measure(i2c_master_dev_handle_t d, int n, uint8_t capdac, float
     ESP_RETURN_ON_ERROR(wr16(d, REG_CONF_MEAS(n), (uint16_t)((n << 13) | (4u << 10) | ((capdac & 0x1f) << 5))), TAG, "cfg");
     ESP_RETURN_ON_ERROR(wr16(d, REG_FDC_CONF, RATE_100 | (0x80u >> n)), TAG, "trigger");
     uint16_t conf = 0;
-    for (int i = 0; i < 10; i++) {                         // ~10 ms per conversion at 100 S/s
-        vTaskDelay(pdMS_TO_TICKS(4));
+    // ~10 ms per conversion at 100 S/s. Wait whole ticks: at CONFIG_FREERTOS_HZ=100, pdMS_TO_TICKS(4) is 0 and
+    // never waits. 2 ticks is always >= 10 ms (the first may be partial); 10 polls give >= 100 ms
+    for (int i = 0; i < 10; i++) {
+        vTaskDelay(2);
         ESP_RETURN_ON_ERROR(rd16(d, REG_FDC_CONF, &conf), TAG, "poll");
         if (conf & (0x08u >> n)) break;
     }

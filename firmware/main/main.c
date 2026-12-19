@@ -16,6 +16,7 @@
 //   compare  both run; every sample is logged as a CMP line on the USB console; alarms from touch
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
 
@@ -335,7 +336,16 @@ static int cmd_led(int argc, char **argv)
                                          LED_ALARM, LED_HOT, LED_ATTENTION, LED_OK};
     for (int i = 0; argc > 1 && i < (int)(sizeof(names) / sizeof(names[0])); i++)
         if (!strcmp(argv[1], names[i])) { status_led(states[i]); return 0; }
-    printf("led off|setup|charging|charged|monitor|nearly|alarm|hot|attention|ok\n");
+    if (argc > 1 && !strcmp(argv[1], "red")) { status_rgb(255, 0, 0); return 0; }
+    if (argc > 1 && !strcmp(argv[1], "green")) { status_rgb(0, 255, 0); return 0; }
+    if (argc > 1 && !strcmp(argv[1], "blue")) { status_rgb(0, 0, 255); return 0; }
+    if (argc > 1 && !strcmp(argv[1], "bright")) {
+        if (argc > 2) status_brightness(atoi(argv[2]));
+        printf("LED brightness %d %%\n", status_brightness_get());
+        return 0;
+    }
+    printf("led off|setup|charging|charged|monitor|nearly|alarm|hot|attention|ok|red|green|blue\n"
+           "led bright [1-100]\n");
     return 1;
 }
 
@@ -400,7 +410,7 @@ static void bench_console_start(void)
     static const esp_console_cmd_t cmds[] = {
         {.command = "info", .help = "firmware, settings, detected parts, state", .func = cmd_info},
         {.command = "sensors", .help = "read every sensor once", .func = cmd_sensors},
-        {.command = "led", .help = "led <state>: show a light pattern", .func = cmd_led},
+        {.command = "led", .help = "led <state>|red|green|blue|bright <pct>: show a light pattern or set brightness", .func = cmd_led},
         {.command = "beep", .help = "beep [chirp]: the full-alarm sound, or one chirp", .func = cmd_beep},
         {.command = "fake", .help = "fake <mm>|off: pretend the water is at a level (drives the real alerts)",
          .func = cmd_fake},

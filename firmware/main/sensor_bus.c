@@ -1,6 +1,7 @@
 #include "sensor_bus.h"
 
 #include "board.h"
+#include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -15,7 +16,7 @@ esp_err_t sensor_bus_acquire(i2c_master_bus_handle_t *bus)
         // FDC1004 mid-conversion) would drop each time the CPU idles in bath mode
         gpio_sleep_sel_dis(PIN_SENSE_PWR);
         gpio_set_level(PIN_SENSE_PWR, 1);
-        vTaskDelay(pdMS_TO_TICKS(3));                     // TMP117 1.5 ms, FDC1004 power-up
+        esp_rom_delay_us(3000);                           // TMP117 1.5 ms, FDC1004 power-up (pdMS_TO_TICKS(3) is 0 at 100 Hz)
         i2c_master_bus_config_t cfg = {
             .i2c_port = I2C_NUM_0, .sda_io_num = PIN_SDA, .scl_io_num = PIN_SCL,
             .clk_source = I2C_CLK_SRC_DEFAULT, .glitch_ignore_cnt = 7,

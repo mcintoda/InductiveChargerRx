@@ -21,3 +21,6 @@ void status_flash(int r, int g, int b, int n, int ms);   // blocking blink, 0..2
 void status_battery(int pct);            // 1 s: green > 50 %, yellow > 20 %, red below
 // the FDC1004 measures on the same rail: pause the LED current for the ~40 ms conversion
 void status_quiet(bool quiet);
+void status_rgb(int r, int g, int b);    // steady colour, 0..255 each (bench: check each LED die)
+void status_brightness(int pct);         // 1..100 % scale on every colour, until restart
+int status_brightness_get(void);

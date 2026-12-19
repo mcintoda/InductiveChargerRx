@@ -8,6 +8,7 @@
 #include "esp_sleep.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
 #include "sensor_bus.h"
 
 // RGB status LED driven straight from the ESP32-S3 (no AW2013 since 2026-11-29): LEDC PWM on GPIO26 / 18 / 47
@@ -44,6 +45,10 @@ static const pattern_t PAT[] = {
 static led_state_t s_state = LED_OFF;
 static pattern_t s_pat;                                // what the task shows (status_flash overrides PAT)
 static volatile bool s_quiet;
+#ifndef CONFIG_BRIM_LED_BRIGHTNESS                     // build dir configured before the option existed
+#define CONFIG_BRIM_LED_BRIGHTNESS 25
+#endif
+static volatile float s_bright = CONFIG_BRIM_LED_BRIGHTNESS / 100.f;
 static bool s_rail, s_init;
 static TaskHandle_t s_task;
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
@@ -61,7 +66,7 @@ static void put(const pattern_t *p, float level)       // level 0..1 of the patt
     const uint8_t rgb[3] = {p->r, p->g, p->b};
     uint32_t d[3];
     for (int i = 0; i < 3; i++)
-        d[i] = (uint32_t)lroundf(level * level * GAIN[i] * rgb[i] / 255.f * LED_MAX);   // square: closer to perceived
+        d[i] = (uint32_t)lroundf(level * level * s_bright * GAIN[i] * rgb[i] / 255.f * LED_MAX);   // square: closer to perceived
     // under the lock, so status_quiet() can't be overtaken by a write that read s_quiet just before it changed
     taskENTER_CRITICAL(&s_mux);
     if (s_quiet) d[0] = d[1] = d[2] = 0;
@@ -136,6 +141,21 @@ void status_led(led_state_t s)
     s_state = s;
     show(&PAT[s]);
 }
+
+void status_rgb(int r, int g, int b)
+{
+    pattern_t p = {.r = (uint8_t)r, .g = (uint8_t)g, .b = (uint8_t)b};
+    s_state = (led_state_t)-1;                         // not a named state: the next status_led() always applies
+    show(&p);
+}
+
+void status_brightness(int pct)
+{
+    s_bright = (pct < 1 ? 1 : pct > 100 ? 100 : pct) / 100.f;
+    if (s_task) xTaskNotifyGive(s_task);               // redraw the current pattern at the new level
+}
+
+int status_brightness_get(void) { return (int)lroundf(s_bright * 100.f); }
 
 void status_flash(int r, int g, int b, int n, int ms)
 {
