@@ -1,0 +1,36 @@
+# Bring-up log
+
+Results per board, in the order of [bring-up.md](bring-up.md). Copy the pass/fail results into the Bring-up tab of the
+cost-model spreadsheet as well.
+
+## Board A1 (panel 0003, FDC1004 build): 2026-12-17 to 2026-12-19
+
+| Step | Result | Notes |
+|---|---|---|
+| Visual check, pin 1 | ✅ | From photos: U2, U5, U7 pin 1 in the right place. U4, Q1 and U1 can only fit one way. The 4 empty resistor footprints next to R17 (R15, R16, R17, R20) are for the touch build only |
+| Resistance BAT–GND, 3V3–GND | — | Not recorded |
+| First power-up, 3V3 / current | — | Not recorded. Board boots on a 3.7 V bench supply at BAT and GND |
+| Bring-up cable, USB enumeration | ✅ | COM port on Windows, no driver |
+| Flash (`flash_unit.py`, serial A1) | ✅ | Setup network `brim-setup-2475` |
+| Boot log | ✅ | `FDC1004 fitted, wake pad 2`, `LIS2DW12 fitted` |
+| `sensors`: TMP117 | ✅ | 22.1–22.3 °C at room temperature |
+| `sensors`: battery ADC | ✅ | 3704–3730 mV on a 3.7 V supply |
+| `sensors`: FDC1004, dry, open board | ✅ | 6.54 / 3.68 / 3.84 / 4.32 pF, repeats within 0.01 pF |
+| `sensors`: touch raw, dry, open board | ✅ | 18.6k 73.8k 73.0k 74.8k 15.9k 15.6k 15.2k, repeats within 0.1 % |
+| `sensors`: LIS2DW12 | ✅ | 0.01 / −0.00 / 0.99 g lying flat |
+| LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
+| Piezo `beep` | — | |
+| Wi-Fi setup, "brim is connected" | — | |
+| Qi charging | — | |
+| Deep-sleep current | — | |
+
+### Firmware fixes found on this board
+- `61e9a66`: **FDC1004 read failed: ESP_ERR_TIMEOUT.** At `CONFIG_FREERTOS_HZ=100`, `pdMS_TO_TICKS(4)` is 0 ticks, so
+  the DONE poll never waited. The 3 ms sensor-rail power-up delay had the same bug. Rule from now on: never ask for
+  less than 10 ms through `pdMS_TO_TICKS`. Use whole ticks, or `esp_rom_delay_us` for short waits.
+- `5ece1a6`: **`sensors` showed 0.00 0.00 0.00 g.** Setup mode never configures the LIS2DW12, so it stayed powered
+  down. `sensors` now starts it when needed, and reads the FDC1004 live.
+- `61e9a66`, `748cb23`: LED far too bright at full drive. Added a brightness scale (`CONFIG_BRIM_LED_BRIGHTNESS`,
+  default 10 %, plus `led bright <pct>`) and `led red|green|blue`.
+- Harmless, left as is: `i2c.master: Please check pull-up resistances`. The pull-ups are external (10k on the
+  switched rail), so the internal ones are off on purpose.

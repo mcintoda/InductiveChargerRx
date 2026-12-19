@@ -57,7 +57,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   Calibration is kept in flash, so re-soldering the battery doesn't make brim re-learn from scratch.
 - **Real baths with a sealed unit:** put it on the charger afterwards, tap "brim is charging", and download
   *Last bath log (CSV)* from the settings page: 2 s samples of level, temperature, top pad, wet, alarm.
-- **Record results** per board against the **Bench** requirements (docs/requirements.md) in the Bring-up tab of the
+- **Record results** per board in [bring-up-log.md](bring-up-log.md) and against the **Bench** requirements (docs/requirements.md) in the Bring-up tab of the
   cost-model spreadsheet.
 
 ## 1. Power-up (board only, no battery)
