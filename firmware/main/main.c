@@ -378,7 +378,7 @@ static void net_log_verbose(bool on)
     static const char *tags[] = {"wifi", "wifi_init", "phy_init", "phy", "net80211", "pp", "esp_netif_handlers",
                                  "esp_netif_lwip", "esp-tls", "esp-tls-mbedtls", "HTTP_CLIENT", "httpd",
                                  "httpd_txrx", "httpd_parse", "httpd_sess", "httpd_uri", "esp_https_ota",
-                                 "esp_ota_ops", "dhcpc", "dhcps", "esp_sntp", "sntp"};
+                                 "esp_ota_ops", "dhcpc", "dhcps", "esp_sntp", "sntp", "esp-x509-crt-bundle"};
     for (int i = 0; i < (int)(sizeof(tags) / sizeof(tags[0])); i++)
         esp_log_level_set(tags[i], on ? ESP_LOG_INFO : ESP_LOG_WARN);
 }
