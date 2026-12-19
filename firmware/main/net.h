@@ -31,6 +31,7 @@ bool net_provision(settings_t *s, int timeout_ms);
 esp_err_t net_web_start(settings_t *s, const net_status_t *status);
 void net_web_stop(void);
 bool net_web_saved(void);       // settings changed through the page
+bool net_wifi_up(void);         // joined and has an address
 bool net_ota_done(void);        // a new firmware image was written (caller restarts)
 // once per boot: true if this boot follows a web upload; from/to = the versions before and after it
 bool net_ota_note(char *from, char *to, size_t len);

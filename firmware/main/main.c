@@ -277,10 +277,12 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
 
 // touch_pad: wake when the water reaches this pad (wake_pad() when dry, pad_above() during a bath; 0 = timer only)
 static void pend_retry(bool now);
+static bool s_keep_wifi;                         // see wifi_idle()
 
 static void sleep_now(int touch_pad, uint64_t timer_s)
 {
     pend_retry(true);                                // last try for alerts that missed the Wi-Fi
+    s_keep_wifi = false;
     net_wifi_stop();
     status_led(LED_OFF);
     hold_rail(false);
@@ -311,6 +313,12 @@ static void sleep_now(int touch_pad, uint64_t timer_s)
 static policy_out_t s_pend[PEND_MAX];
 static double s_pend_t[PEND_MAX], s_pend_next;
 static int s_npend;
+
+// near the line, Wi-Fi stays joined so "BATH FULL" skips the ~2.5 s join (OPTIMIZE: docs/optimize-later.md #2)
+static void wifi_idle(void)
+{
+    if (!s_keep_wifi) net_wifi_stop();
+}
 
 static void pend_drop(int i)
 {
@@ -349,7 +357,7 @@ static void pend_retry(bool now)
         ESP_LOGI(TAG, "'%s' sent on retry", o.title);
         pend_drop(0);
     }
-    net_wifi_stop();
+    wifi_idle();
 }
 
 static bool send(const policy_out_t *o)
@@ -362,7 +370,7 @@ static bool send(const policy_out_t *o)
         }
     }
     if (ok && s_npend) pend_retry(true);              // online again: then the older ones, marked late
-    net_wifi_stop();          // the radio is the biggest load: off between alerts (reconnecting takes ~2 s)
+    wifi_idle();              // the radio is the biggest load: off between alerts (reconnecting takes ~2 s)
     if (!ok) pend_add(o);
     return ok;
 }
@@ -704,7 +712,7 @@ static void charger_mode(bool placed)
     net_wifi_stop();
     // stay with it while it charges (the pad powers it): keep the charging light on and notice the lift-off.
     // Light sleep between checks; Wi-Fi only for a due check-in
-    esp_pm_config_t pm = {.max_freq_mhz = 80, .min_freq_mhz = 40, .light_sleep_enable = true};
+    esp_pm_config_t pm = {.max_freq_mhz = 240, .min_freq_mhz = 40, .light_sleep_enable = true};   // 240 only under net's lock
     esp_pm_configure(&pm);
     while (power_on_charger()) {
         status_led(power_charging() ? LED_CHARGING : LED_CHARGED);
@@ -751,8 +759,8 @@ static void bath_mode(void)
     float temp = NAN;
     int batt = -1, batt_mv = -1, dots = 0;
     double t_line = 0;                                // last full log line (dry samples print '.')
-    double t_start = now_s(), t_temp = 0, t_batt = 0, t_dry = 0, t_steady = 0;
-    esp_pm_config_t pm = {.max_freq_mhz = 80, .min_freq_mhz = 40, .light_sleep_enable = true};
+    double t_start = now_s(), t_temp = 0, t_batt = 0, t_dry = 0, t_steady = 0, t_join = 0;
+    esp_pm_config_t pm = {.max_freq_mhz = 240, .min_freq_mhz = 40, .light_sleep_enable = true};   // 240 only under net's lock
     esp_pm_configure(&pm);
 
     for (;;) {
@@ -829,6 +837,19 @@ static void bath_mode(void)
             if (r.wet && g_ok && tilt_update(&s_tilt, g, t) && !s_policy.submerged)   // "under water" already said it
                 notify_text("brim is tilted", "brim is no longer upright - it may have slipped out of its bracket. "
                             "Level readings are unreliable until it is back in place.", 4, "warning,bathtub");
+        }
+        // Wi-Fi stays up from "nearly full" until the alarm repeats are over (or the bath ends)
+        bool keep = settings_provisioned(&s_set) && (s_policy.nearly_sent || s_policy.alarm_active) &&
+                    !(s_policy.alarm_active && t - s_policy.alarm_first_s > POLICY_REPEAT_MAX_S);
+        if (keep != s_keep_wifi) {
+            s_keep_wifi = keep;
+            ESP_LOGI(TAG, "%s", keep ? "Wi-Fi: staying connected near the full line" : "Wi-Fi: off again");
+            if (!keep) net_wifi_stop();
+            t_join = 0;
+        }
+        if (keep && !net_wifi_up() && t - t_join >= 60) {   // dropped or never joined: rejoin, at most once a minute
+            t_join = t;
+            net_wifi_connect(&s_set, 15000);
         }
         led_state_t led = LED_MONITOR;
         if (s_policy.alarm_active) led = s_policy.acked ? LED_OK : LED_ALARM;

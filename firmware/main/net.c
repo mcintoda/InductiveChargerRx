@@ -19,6 +19,7 @@
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
+#include "esp_pm.h"
 #include "esp_app_format.h"
 #include "esp_system.h"
 #include "esp_sntp.h"
@@ -100,6 +101,13 @@ static bool host_name_ok(const char *h)
 
 static bool wifi_join(const settings_t *s, int timeout_ms);
 static SemaphoreHandle_t s_join;
+// full CPU speed while joining (WPA3 SAE) and during TLS handshakes: the bath loop caps the CPU at 80 MHz otherwise.
+// OPTIMIZE (docs/optimize-later.md #1): measure the time saved against the extra current
+static esp_pm_lock_handle_t s_fast;
+static void fast(bool on)
+{
+    if (s_fast) on ? esp_pm_lock_acquire(s_fast) : esp_pm_lock_release(s_fast);
+}
 
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -115,6 +123,7 @@ esp_err_t net_init(void)
 {
     s_ev = xEventGroupCreate();
     s_join = xSemaphoreCreateMutex();
+    esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "net", &s_fast);
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL));
@@ -134,7 +143,9 @@ bool net_wifi_connect(const settings_t *s, int timeout_ms)
         ESP_LOGW(TAG, "Wi-Fi busy");
         return false;
     }
+    fast(true);
     bool ok = wifi_join(s, timeout_ms);
+    fast(false);
     xSemaphoreGive(s_join);
     return ok;
 }
@@ -186,6 +197,7 @@ void net_wifi_stop(void)
 }
 
 const char *net_ip(void) { return s_ip; }
+bool net_wifi_up(void) { return s_wifi_started && (xEventGroupGetBits(s_ev) & EV_GOT_IP); }
 
 esp_err_t net_ntfy(const settings_t *s, const char *title, const char *msg, int priority, const char *tags)
 {
@@ -208,7 +220,9 @@ esp_err_t net_ntfy_click(const settings_t *s, const char *title, const char *msg
     esp_http_client_set_post_field(c, msg, strlen(msg));
     ESP_LOGI(TAG, "ntfy '%s': sending to %s", title, s->ntfy_host);
     int64_t t0 = esp_timer_get_time();
+    fast(true);
     esp_err_t err = esp_http_client_perform(c);
+    fast(false);
     int code = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
     if (err == ESP_OK && code != 200) err = ESP_FAIL;
@@ -240,7 +254,9 @@ int net_watchdog(const settings_t *s, const char *delay)
             esp_http_client_set_header(c, "Tags", "warning");
             esp_http_client_set_post_field(c, msg, strlen(msg));
         }
+        fast(true);
         esp_err_t err = esp_http_client_perform(c);
+        fast(false);
         code = err == ESP_OK ? esp_http_client_get_status_code(c) : -1;
         esp_http_client_cleanup(c);
     }

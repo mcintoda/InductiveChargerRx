@@ -39,6 +39,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   - **Firmware changes during bring-up:** `idf.py -p <port> flash monitor` while the cable is on (not `app-flash`: after
     an upload from the settings page the board starts from the other firmware slot, which `app-flash` never resets); once the board is in its case, upload from the settings page (double-tap brim on its charger first).
   - Factory data again without reflashing the firmware: `flash_unit.py ... --factory-only`.
+- Test-only settings with an unmeasured battery cost are listed in [optimize-later.md](optimize-later.md).
 - **USB console** (`brim>` prompt in `idf.py monitor`, whenever a computer is attached):
 
   | Command | Does |
