@@ -34,7 +34,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   ```
   That one image is used for the whole of bring-up: there is no separate bench or test build.
   - **USB attached** (the bring-up cable on TP5/TP6): brim never deep-sleeps. Where it would sleep, it waits awake for the same
-    wake conditions (water, charger, tap, timer) and restarts like a wake, so the console and log stay up.
+    wake conditions (water, charger, tap, timer) and then wakes through a 1 ms deep sleep (a real wake: bath state and `fake` survive). The USB port drops for about a second; `idf.py monitor` reconnects by itself.
   - **USB unplugged:** it deep-sleeps for real, so sleep current and battery life are measured on the same image.
   - **Firmware changes during bring-up:** `idf.py -p <port> app-flash monitor` while the cable is on (app only,
     seconds); once the board is in its case, upload from the settings page (double-tap brim on its charger first).

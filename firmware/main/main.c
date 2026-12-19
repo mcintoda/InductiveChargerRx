@@ -211,7 +211,9 @@ static void bench_console_start(void);
 
 
 // A computer on the USB port (the bring-up cable on TP5/TP6) means bench work: deep sleep would turn the port off,
-// so wait awake for whatever would have woken brim, then restart (a software restart keeps RTC memory, like a wake).
+// so wait awake for whatever would have woken brim, then take a 1 ms deep sleep: a real deep-sleep wake, so RTC
+// memory (calibration, bath state, the console's fake level) survives. esp_restart() would not keep it: ESP-IDF
+// reloads RTC data on every reset except a deep-sleep wake. The USB port drops for about a second.
 // The console, the log and esptool's automatic reset into the bootloader keep working. Unplug: real deep sleep.
 // Returns only when the computer was unplugged.
 static void usb_wait(int touch_pad, uint64_t timer_s)
@@ -230,7 +232,10 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
             wake = (!isnan(s_fake_mm) && s_fake_mm > lvl_pad_top_mm(touch_pad) - 4.5f) ||
                    (sense_read(raw, 2) == ESP_OK && lvl_compute(&c, raw).raw_frac[touch_pad - 1] >= 0.5f);
         }
-        if (wake) esp_restart();
+        if (wake) {
+            esp_sleep_enable_timer_wakeup(1000);      // on top of the sources sleep_now armed: fires first
+            esp_deep_sleep_start();
+        }
     }
     ESP_LOGI(TAG, "USB unplugged: sleeping");
 }
@@ -548,7 +553,8 @@ static void bath_mode(void)
     rate_init(&rate, 60);
     uint32_t raw[LVL_CH];
     float temp = NAN;
-    int batt = -1;
+    int batt = -1, batt_mv = -1, dots = 0;
+    double t_line = 0;                                // last full log line (dry samples print '.')
     double t_start = now_s(), t_temp = 0, t_batt = 0, t_dry = 0, t_steady = 0;
     esp_pm_config_t pm = {.max_freq_mhz = 80, .min_freq_mhz = 40, .light_sleep_enable = true};
     esp_pm_configure(&pm);
@@ -596,6 +602,7 @@ static void bath_mode(void)
         }
         if (t - t_batt > 60 || batt < 0) {
             batt = batt_level();
+            batt_mv = power_battery_mv();                 // shown even with USB attached (bench supply or cell)
             t_batt = t;
         }
         if (r.wet) rate_add(&rate, (float)(t - t_start), r.level_mm);
@@ -632,12 +639,30 @@ static void bath_mode(void)
         else if (tilt_is_tilted(&s_tilt)) led = LED_ATTENTION;
         else if (s_policy.nearly_sent) led = LED_NEARLY;
         status_led(led);
-        ESP_LOGI(TAG, "level %.1f mm (top pad %d) rate %.2f mm/min temp %.2f C batt %d %%", r.level_mm, r.top_full,
-                 in.rate_ok ? in.rate_mm_min : NAN, temp, batt);
+        // "--" until there is a value: the rate needs ~1 min of wet samples, the temperature is read only once wet
+        // (the TMP117 tab goes under before PAD1), and the battery is unknown while a computer is attached
+        char rs[24] = "--", ts[24] = "--", bs[40];
+        if (in.rate_ok) snprintf(rs, sizeof(rs), "%.2f mm/min", in.rate_mm_min);
+        if (!isnan(temp)) snprintf(ts, sizeof(ts), "%.2f C", temp);
+        if (batt >= 0) snprintf(bs, sizeof(bs), "%d mV (%d %%)", batt_mv, batt);
+        else snprintf(bs, sizeof(bs), "%d mV (USB)", batt_mv);
+        // dry and nothing to report: one '.' per sample instead of a full line (a full line on the first dry sample
+        // and once a minute, so the voltage still shows)
+        if (!r.wet && t_dry != 0 && t - t_line < 60) {
+            printf(".");
+            fflush(stdout);
+            dots++;
+        } else {
+            if (dots) printf("\n");
+            dots = 0;
+            t_line = t;
+            ESP_LOGI(TAG, "level %.1f mm (top pad %d) rate %s temp %s batt %s", r.level_mm, r.top_full, rs, ts, bs);
+        }
 
         if (!r.wet) {
             if (t_dry == 0) t_dry = t;
             if (t - t_dry > 60) {                         // drained or a splash: back to sleep
+                if (dots) printf("\n");
                 calibrate_dry(0.1f);
                 sleep_now(wake_pad(), s_policy.active ? 15 * 60 : 6 * 3600);
             }
