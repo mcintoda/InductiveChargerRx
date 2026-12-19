@@ -177,6 +177,17 @@ static RTC_DATA_ATTR double s_next_checkin, s_next_status;
 static RTC_DATA_ATTR bool s_empty_sent;
 #define BATT_EMPTY_MV 3450           // RT9080 needs ~3.5 V for 3.3 V at Wi-Fi peaks; the cell's PCM cuts at ~2.5-3 V
 
+// a crash / watchdog / brown-out since the last report: tell the phone once (needs Wi-Fi already up)
+static void report_crash(void)
+{
+    char m[300];
+    if (!sysinfo_crash_unreported(m, sizeof(m))) return;
+    int mv = power_battery_mv();
+    size_t l = strlen(m);
+    if (mv > 0) snprintf(m + l, sizeof(m) - l, " Battery %.2f V.", mv / 1000.0);
+    if (net_ntfy(&s_set, "brim restarted unexpectedly", m, 3, "warning") == ESP_OK) sysinfo_crash_reported();
+}
+
 // every phone notification ends with the battery voltage (bench and field diagnostics)
 static esp_err_t ntfy(const char *title, const char *msg, int prio, const char *tags, const char *click)
 {
@@ -184,7 +195,9 @@ static esp_err_t ntfy(const char *title, const char *msg, int prio, const char *
     int mv = power_battery_mv();
     if (mv > 0) snprintf(m, sizeof(m), "%s Battery %.2f V.", msg, mv / 1000.0);
     else snprintf(m, sizeof(m), "%s", msg);
-    return net_ntfy_click(&s_set, title, m, prio, tags, click);
+    esp_err_t err = net_ntfy_click(&s_set, title, m, prio, tags, click);
+    if (err == ESP_OK) report_crash();                 // online anyway: send a pending crash report too
+    return err;
 }
 
 static void checkin(bool online)
@@ -196,6 +209,7 @@ static void checkin(bool online)
         return;
     }
     int code = net_watchdog(&s_set, WATCHDOG_DELAY);
+    report_crash();
     // 2xx: armed. 4xx: this server can't schedule (old or self-hosted ntfy): don't keep retrying every 6 h
     s_next_checkin = now + ((code >= 200 && code < 300) || (code >= 400 && code < 500) ? CHECKIN_S : RETRY_S);
     int pct = batt_level();
@@ -436,6 +450,15 @@ static void web_task(void *arg)
     vTaskDelete(NULL);
 }
 
+static int cmd_resets(int argc, char **argv)
+{
+    static char buf[8 * 64];
+    sysinfo_format_resets(buf, sizeof(buf));
+    printf("restart history, newest first (%s):\n%s", sysinfo_time_valid() ? "clock synced" : "clock not synced yet",
+           buf);
+    return 0;
+}
+
 static int cmd_web(int argc, char **argv)
 {
     if (!settings_provisioned(&s_set) || !s_set.wifi_ok) { printf("web: set up Wi-Fi first\n"); return 1; }
@@ -475,6 +498,7 @@ static void bench_console_start(void)
          .func = cmd_fake},
         {.command = "alert", .help = "alert nearly|full|hot|battery|test: send one alert now", .func = cmd_alert},
         {.command = "log", .help = "print the last bath log as CSV", .func = cmd_log},
+        {.command = "resets", .help = "restart history: the last 8 restarts with time, cause and firmware", .func = cmd_resets},
         {.command = "web", .help = "open the settings / firmware-upload page for 10 min (as on the charger)", .func = cmd_web},
         {.command = "recal", .help = "replace the dry calibration (device must be dry)", .func = cmd_recal},
     };
@@ -792,6 +816,12 @@ void app_main(void)
             net_wifi_stop();
             ESP_LOGW(TAG, "can't join '%s': back to setup", s_set.ssid);
         }
+    }
+    // restarted by a crash, watchdog or brown-out: report it now (later reports ride on the next check-in / alert)
+    char crash_msg[8];
+    if (settings_provisioned(&s_set) && s_set.wifi_ok && sysinfo_crash_unreported(crash_msg, sizeof(crash_msg))) {
+        if (net_wifi_connect(&s_set, 10000)) report_crash();
+        net_wifi_stop();
     }
     if (!settings_provisioned(&s_set) || !s_set.wifi_ok) {
         status_led(LED_SETUP);

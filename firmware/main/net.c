@@ -18,6 +18,7 @@
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
+#include "esp_sntp.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -135,6 +136,13 @@ bool net_wifi_connect(const settings_t *s, int timeout_ms)
     // times out. Set after the lease, which may fill both slots
     esp_netif_dns_info_t d = {.ip = {.type = ESP_IPADDR_TYPE_V4, .u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1)}};
     esp_netif_set_dns_info(s_sta, ESP_NETIF_DNS_BACKUP, &d);
+    // real time for the reset history: synced in the background while the radio is up anyway (sysinfo keeps it as
+    // an offset, so the firmware's timers never jump)
+    if (sysinfo_need_sync() && !esp_sntp_enabled()) {
+        esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
+        esp_sntp_setservername(0, "pool.ntp.org");
+        esp_sntp_init();
+    }
     return true;
 }
 
@@ -144,6 +152,7 @@ void net_hold(bool hold) { s_hold = hold; }
 void net_wifi_stop(void)
 {
     if (s_hold) return;                       // the bench `web` session keeps the radio up meanwhile
+    if (esp_sntp_enabled()) esp_sntp_stop();
     if (s_wifi_started) { esp_wifi_disconnect(); esp_wifi_stop(); s_wifi_started = false; }
     xEventGroupClearBits(s_ev, EV_GOT_IP);
 }
@@ -253,7 +262,7 @@ static const char *PAGE_HEAD =
 static esp_err_t page_root(httpd_req_t *req)
 {
     if (!host_ok(req)) return page_redirect(req, HTTPD_404_NOT_FOUND);
-    static char buf[5120];   // static: the httpd task is single-threaded; keeps it off its stack
+    static char buf[6144];   // static: the httpd task is single-threaded; keeps it off its stack
     static char e_ssid[200], e_host[400], e_topic[200];
     const settings_t *s = s_settings;
     esc(s->ssid, e_ssid, sizeof(e_ssid));
@@ -325,6 +334,11 @@ static esp_err_t page_root(httpd_req_t *req)
             n += snprintf(buf + n, sizeof(buf) - n, " &middot; %d unexpected restart(s), last: %s", sysinfo_crashes(),
                           sysinfo_last_crash());
         n += snprintf(buf + n, sizeof(buf) - n, "</p>");
+        static char hist[8 * 64];
+        sysinfo_format_resets(hist, sizeof(hist));     // plain text: dates, reason words and git versions only
+        if (n < (int)sizeof(buf))
+            n += snprintf(buf + n, sizeof(buf) - n,
+                          "<details style='font-size:13px'><summary>Restart history</summary><pre>%s</pre></details>", hist);
     }
     if (n >= (int)sizeof(buf)) n = sizeof(buf) - 1;   // never send past the end if a field grows
     httpd_resp_set_type(req, "text/html");
