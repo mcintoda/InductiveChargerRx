@@ -114,12 +114,14 @@ static void hold_rail(bool on)
 
 static bool fdc_sample(float pf[FDC_CH])
 {
+    sensor_lock();                                    // the whole sweep: the console and the main loop both sample
     sense_pause();                                    // the touch FSM must not drive the pads meanwhile
     status_quiet(true);                               // and the LED current must not move the shared rail
     esp_err_t err = fdc_read_all(&s_fdc_st, pf);
     if (err == ESP_OK) memcpy(s_last_pf, pf, sizeof(s_last_pf));
     status_quiet(false);
     sense_resume();
+    sensor_unlock();
     if (err != ESP_OK) ESP_LOGW(TAG, "FDC1004 read failed: %s", esp_err_to_name(err));
     return err == ESP_OK;
 }

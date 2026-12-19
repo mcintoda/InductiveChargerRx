@@ -4,6 +4,11 @@
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 
+// Exclusive use of the sensors for a multi-step sequence (an FDC1004 sweep, a TMP117 conversion, a touch read).
+// Recursive. Taken internally by every function here, so single transfers need nothing extra.
+void sensor_lock(void);
+void sensor_unlock(void);
+
 esp_err_t sensor_bus_acquire(i2c_master_bus_handle_t *bus);
 void sensor_bus_release(void);
 

@@ -1,5 +1,7 @@
 #include "sense_touch.h"
 
+#include "sensor_bus.h"
+
 #include "board.h"
 #include "esp_check.h"
 #include "esp_sleep.h"
@@ -38,14 +40,17 @@ esp_err_t sense_init(void)
 esp_err_t sense_read(uint32_t raw[LVL_CH], int n)
 {
     uint64_t acc[LVL_CH] = {0};
+    sensor_lock();                   // not while an FDC1004 sweep has the touch FSM stopped (stale counts)
     for (int s = 0; s < n; s++) {
         for (int i = 0; i < N_SENSE_PADS; i++) {
             uint32_t v = 0;
-            ESP_RETURN_ON_ERROR(touch_pad_read_raw_data(SENSE_CH[i], &v), TAG, "read %d", i);
+            esp_err_t err = touch_pad_read_raw_data(SENSE_CH[i], &v);
+            if (err != ESP_OK) { sensor_unlock(); ESP_RETURN_ON_ERROR(err, TAG, "read %d", i); }
             acc[i] += v;
         }
         vTaskDelay(pdMS_TO_TICKS(20));
     }
+    sensor_unlock();
     for (int i = 0; i < LVL_CH; i++) raw[i] = (uint32_t)(acc[i] / (n ? n : 1));
     return ESP_OK;
 }

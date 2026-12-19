@@ -27,6 +27,10 @@ cost-model spreadsheet as well.
 | Deep-sleep current | — | |
 
 ### Firmware fixes found on this board
+- **FDC1004 timeout again, and the 4 pF values shifted by one channel**, when `sensors` ran while the main loop was
+  sampling. Nothing serialized the sensors between tasks: two FDC1004 sweeps interleaved on the chip, and the
+  bus reference count was not atomic. Added a recursive `sensor_lock()` around every sensor sequence (FDC sweep
+  plus touch pause, TMP117 conversion, touch read, each I2C transfer, rail acquire and release).
 - **`fake 200` restarted the board and then no alarm came.** The USB-attached wait woke up with `esp_restart()`,
   which reloads RTC data, so the fake level (and the bath state) was lost. It now wakes through a 1 ms deep sleep,
   a real wake that keeps RTC memory. The log line also got easier to read: `--` instead of `nan`, battery voltage,

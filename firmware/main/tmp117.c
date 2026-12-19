@@ -16,7 +16,9 @@ static const char *TAG = "tmp117";
 esp_err_t tmp117_read(float *temp_c)
 {
     i2c_master_bus_handle_t bus;
-    ESP_RETURN_ON_ERROR(sensor_bus_acquire(&bus), TAG, "bus");
+    sensor_lock();
+    esp_err_t aerr = sensor_bus_acquire(&bus);
+    if (aerr != ESP_OK) { sensor_unlock(); ESP_RETURN_ON_ERROR(aerr, TAG, "bus"); }
     i2c_master_dev_handle_t dev = NULL;
     i2c_device_config_t dev_cfg = {.dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = TMP117_ADDR,
                                    .scl_speed_hz = 100000};
@@ -33,6 +35,7 @@ esp_err_t tmp117_read(float *temp_c)
     }
     if (dev) i2c_master_bus_rm_device(dev);
     sensor_bus_release();
+    sensor_unlock();
     ESP_RETURN_ON_ERROR(err, TAG, "read failed");
     return ESP_OK;
 }
