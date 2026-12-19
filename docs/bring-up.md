@@ -52,7 +52,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   | `verbose` | `verbose on` / `verbose off`: the full Wi-Fi / network driver log, or warnings only (the default). Lasts until unplugged; set the boot default in menuconfig, *brim → Verbose Wi-Fi log* |
   | `recal` | Replace the dry calibration (device dry) and save it |
   | `resets` | Restart history: the last 8 restarts (not deep-sleep wakes) with UTC time, cause and firmware. The time comes from SNTP whenever brim is online, and survives crashes and deep sleep. A crash, watchdog reset or brown-out is also sent to the phone once ("brim restarted unexpectedly") |
-  | `web` | Open the charger-mode settings page for 10 min, unlocked (the USB console counts as the device in hand): settings, bath log, restart history, **firmware upload** (`build\brim.bin`). For testing over-the-air updates without a Qi pad |
+  | `web` | Open the charger-mode settings page for 10 min, unlocked (the USB console counts as the device in hand): settings, bath log, restart history, **firmware upload** (`build\brim.bin`). For testing over-the-air updates without a Qi pad. The page shows a progress bar, says in words why a file was refused, then waits for the restart and confirms the new version; the console logs each step (`update: receiving …`, 25/50/75 %, `firmware updated: A -> B` after the restart, when the page reopens for 3 min) |
 - **Current measurement.** The battery is soldered to J1 with wires: put the PPK2 (ampere-meter mode) in series with
   the red lead. Test pads: TP7 VBAT, TP1 3V3, TP8 RECT (Qi rectifier), TP2 GND.
 - **Level rig.** A clear container, a 1.2 mm plastic sheet (or an open cup, no plug) clamped flat against the board's

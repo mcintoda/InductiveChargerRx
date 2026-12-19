@@ -456,6 +456,7 @@ static int cmd_alert(int argc, char **argv)
 static net_status_t s_bench_st = {.battery_pct = -1};
 static void web_task(void *arg)
 {
+    int minutes = (int)(intptr_t)arg;
     net_hold(true);
     if (!net_wifi_connect(&s_set, 15000)) {
         printf("web: can't join '%s'\n", s_set.ssid);
@@ -463,14 +464,18 @@ static void web_task(void *arg)
         s_bench_st.battery_pct = power_battery_level();
         s_bench_st.charging = power_charging();
         net_web_start(&s_set, &s_bench_st);
-        net_unlock(10 * 60);
-        printf("web: settings page at http://%s/ for 10 min, unlocked (firmware upload: build\\brim.bin)\n", net_ip());
-        for (int i = 0; i < 10 * 60; i++) {
+        net_unlock(minutes * 60);
+        printf("web: settings page at http://%s/ for %d min, unlocked\n"
+               "web: firmware update: choose firmware\\build\\brim.bin there; progress shows here and on the page\n",
+               net_ip(), minutes);
+        for (int i = 0; i < minutes * 60; i++) {
             if (net_ota_done() || net_web_saved()) {
-                printf("web: %s, restarting\n", net_ota_done() ? "new firmware written" : "settings saved");
+                printf("web: %s, restarting\n", net_ota_done() ? "new firmware saved" : "settings saved");
                 vTaskDelay(pdMS_TO_TICKS(1500));
                 esp_restart();
             }
+            if (i && i % 60 == 0 && minutes * 60 - i <= 120)
+                printf("web: page closes in %d min\n", (minutes * 60 - i) / 60);
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
         net_web_stop();
@@ -480,6 +485,12 @@ static void web_task(void *arg)
     net_wifi_stop();
     s_web_running = false;
     vTaskDelete(NULL);
+}
+
+static void web_open(int minutes)
+{
+    s_web_running = true;
+    if (xTaskCreate(web_task, "web", 8192, (void *)(intptr_t)minutes, 4, NULL) != pdPASS) s_web_running = false;
 }
 
 static int cmd_resets(int argc, char **argv)
@@ -495,9 +506,8 @@ static int cmd_web(int argc, char **argv)
 {
     if (!settings_provisioned(&s_set) || !s_set.wifi_ok) { printf("web: set up Wi-Fi first\n"); return 1; }
     if (s_web_running) { printf("web: already open\n"); return 0; }
-    s_web_running = true;
-    if (xTaskCreate(web_task, "web", 8192, NULL, 4, NULL) != pdPASS) { s_web_running = false; return 1; }
-    return 0;
+    web_open(10);
+    return s_web_running ? 0 : 1;
 }
 
 static void print_chunk(const char *text, size_t len, void *ctx) { fwrite(text, 1, len, stdout); }
@@ -822,6 +832,17 @@ void app_main(void)
     ESP_LOGI(TAG, "wake cause %d, on charger %d, provisioned %d", cause, power_on_charger(), settings_provisioned(&s_set));
 
     if (usb_serial_jtag_is_connected()) bench_console_start();
+    char ota_from[32], ota_to[32];
+    if (net_ota_note(ota_from, ota_to, sizeof(ota_from))) {      // this boot follows a firmware upload
+        if (!strcmp(sysinfo_version(), ota_to)) ESP_LOGW(TAG, "firmware updated: %s -> %s", ota_from, ota_to);
+        else ESP_LOGE(TAG, "firmware update to %s failed its start-up check: went back to %s", ota_to,
+                      sysinfo_version());
+        // bench: reopen the page so the browser that uploaded can confirm (on the charger it reopens anyway)
+        if (usb_serial_jtag_is_connected() && settings_provisioned(&s_set) && s_set.wifi_ok && !power_on_charger()) {
+            printf("web: reopening the settings page for 3 min so the browser can confirm the update\n");
+            web_open(3);
+        }
+    }
     if (!s_fdc_probed) {                                  // which board variant is this?
         s_fdc_fitted = fdc_present();
         s_fdc_probed = true;

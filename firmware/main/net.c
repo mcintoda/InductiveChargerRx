@@ -6,6 +6,7 @@
 #include "sysinfo.h"
 
 #include <ctype.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,8 @@
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
+#include "esp_app_format.h"
+#include "esp_system.h"
 #include "esp_sntp.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -322,10 +325,13 @@ static esp_err_t page_root(httpd_req_t *req)
         n += snprintf(buf + n, sizeof(buf) - n,
                       "<form method=post action=/test><input type=hidden name=k value=%s>"
                       "<button>Send a test alert</button></form>"
-                      "<h3>Firmware update</h3><form method=post action=/update enctype=application/octet-stream "
-                      "onsubmit=\"event.preventDefault();fetch('/update',{method:'POST',headers:{'X-Brim-Key':'%s'},"
-                      "body:this.f.files[0]}).then(r=>r.text()).then(t=>document.body.innerHTML+='<p>'+t+'</p>')\">"
-                      "<input name=f type=file accept=.bin><button>Upload</button></form>", s_key, s_key);
+                      "<h3>Firmware update</h3><p style='font-size:13px;margin:0'>Running <b>%s</b>. "
+                      "Choose <code>firmware\\build\\brim.bin</code> from your computer.</p>"
+                      "<input id=fw type=file accept=.bin style='margin-top:8px'>"
+                      "<button id=up type=button disabled data-k='%s'>Upload</button>"
+                      "<progress id=pb max=100 value=0 hidden style='width:100%%;margin-top:12px'></progress>"
+                      "<p id=os style='font-size:14px'></p><script src=/ota.js></script>",
+                      s_key, sysinfo_version(), s_key);
     if (s_status) {
         n += snprintf(buf + n, sizeof(buf) - n,
                       "<p style='font-size:13px'><a href=/bath.csv>Last bath log (CSV)</a> &middot; firmware %s",
@@ -446,31 +452,180 @@ static void dns_task(void *arg)
     vTaskDelete(NULL);
 }
 
+// what the last upload did, for the boot after the restart (RTC no-init: survives esp_restart, not power-off)
+typedef struct { uint32_t magic; char from[32], to[32]; } ota_note_t;
+static RTC_NOINIT_ATTR ota_note_t s_note;
+#define NOTE_MAGIC 0x6f746121
+
+bool net_ota_note(char *from, char *to, size_t len)
+{
+    bool ok = s_note.magic == NOTE_MAGIC && esp_reset_reason() != ESP_RST_POWERON;
+    if (ok) {
+        snprintf(from, len, "%.31s", s_note.from);
+        snprintf(to, len, "%.31s", s_note.to);
+    }
+    s_note.magic = 0;
+    return ok;
+}
+
+// answer an upload with a plain-text reason (the page shows it), after reading the rest of the body: a server
+// that answers mid-upload and closes makes the browser report a dropped connection instead of the reason
+static esp_err_t ota_fail(httpd_req_t *req, const char *status, int remaining, const char *fmt, ...)
+{
+    char msg[200];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    ESP_LOGW(TAG, "update: %s", msg);
+    char junk[512];
+    for (int stalls = 0; remaining > 0 && stalls < 5;) {
+        int r = httpd_req_recv(req, junk, remaining < (int)sizeof(junk) ? remaining : (int)sizeof(junk));
+        if (r == HTTPD_SOCK_ERR_TIMEOUT) { stalls++; continue; }
+        if (r <= 0) return ESP_FAIL;                  // the browser is gone: nobody to tell
+        remaining -= r;
+    }
+    httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "text/plain");
+    return httpd_resp_sendstr(req, msg);
+}
+
 static esp_err_t page_update(httpd_req_t *req)
 {
     char key[24];
+    int total = req->content_len;
     if (!host_ok(req)) return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Wrong host");
     // custom header: a cross-site page can't send it without a CORS preflight, which this server never grants
     if (httpd_req_get_hdr_value_str(req, "X-Brim-Key", key, sizeof(key)) != ESP_OK || strcmp(key, s_key))
-        return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Stale page: reload it and try again");
-    if (!unlocked()) return send_locked(req);
+        return ota_fail(req, "403 Forbidden", total, "This page is out of date (brim restarted since it was "
+                        "opened). Reload the page and upload again.");
+    if (!unlocked())
+        return ota_fail(req, "403 Forbidden", total, "Locked. Double-tap brim on its charger (it flashes green), "
+                        "then upload again within 2 minutes.");
     const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
+    if (!part) return ota_fail(req, "500 Internal Server Error", total, "No update partition on this board.");
+    if (total <= 0) return ota_fail(req, "400 Bad Request", total, "The file is empty.");
+    if (total > (int)part->size)
+        return ota_fail(req, "400 Bad Request", total, "The file is %d KB; brim's firmware can be at most %d KB. "
+                        "Is it brim.bin (not a merged or factory image)?", total / 1024, (int)(part->size / 1024));
+
+    // the image header and app description come first: check them before erasing anything
+    static uint8_t buf[1024];
+    const int need = sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t) + sizeof(esp_app_desc_t);
+    int got = 0, stalls = 0;
+    while (got < need && got < total) {
+        int r = httpd_req_recv(req, (char *)buf + got, need - got);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT && ++stalls < 5) continue;
+        if (r <= 0) { ESP_LOGW(TAG, "update: connection lost before the file arrived"); return ESP_FAIL; }
+        got += r;
+    }
+    const esp_image_header_t *ih = (const esp_image_header_t *)buf;
+    const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t));
+    const esp_app_desc_t *cur = esp_app_get_description();
+    if (got < need || ih->magic != ESP_IMAGE_HEADER_MAGIC || nd->magic_word != ESP_APP_DESC_MAGIC_WORD)
+        return ota_fail(req, "400 Bad Request", total - got, "This is not an ESP32 firmware file. Choose "
+                        "firmware\\build\\brim.bin.");
+    if (ih->chip_id != CONFIG_IDF_FIRMWARE_CHIP_ID)
+        return ota_fail(req, "400 Bad Request", total - got, "This firmware is built for a different chip.");
+    if (strncmp(nd->project_name, cur->project_name, sizeof(nd->project_name)))
+        return ota_fail(req, "400 Bad Request", total - got, "This is firmware for '%.32s', not brim. "
+                        "Choose firmware\\build\\brim.bin.", nd->project_name);
+
+    char to[33];
+    snprintf(to, sizeof(to), "%.32s", nd->version);
+    ESP_LOGI(TAG, "update: receiving %s (%d KB, now running %s)", to, total / 1024, cur->version);
     esp_ota_handle_t h;
-    if (!part || req->content_len == 0 || req->content_len > part->size)
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Not a brim firmware file");
-    if (esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) return httpd_resp_send_500(req);
-    char buf[1024];
-    int remaining = req->content_len, stalls = 0;
+    esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
+    if (err != ESP_OK)
+        return ota_fail(req, "500 Internal Server Error", total - got, "Can't start the update (%s).", esp_err_to_name(err));
+    if ((err = esp_ota_write(h, buf, got)) != ESP_OK) {
+        esp_ota_abort(h);
+        return ota_fail(req, "500 Internal Server Error", total - got, "Writing failed (%s).", esp_err_to_name(err));
+    }
+    int remaining = total - got, quarter = 0;
+    stalls = 0;
     while (remaining > 0) {
-        int r = httpd_req_recv(req, buf, remaining < (int)sizeof(buf) ? remaining : (int)sizeof(buf));
+        int r = httpd_req_recv(req, (char *)buf, remaining < (int)sizeof(buf) ? remaining : (int)sizeof(buf));
         if (r == HTTPD_SOCK_ERR_TIMEOUT && ++stalls < 5) continue;     // a stalled upload can't hold the server
         stalls = 0;
-        if (r <= 0 || esp_ota_write(h, buf, r) != ESP_OK) { esp_ota_abort(h); return httpd_resp_send_500(req); }
+        if (r <= 0) {
+            esp_ota_abort(h);
+            ESP_LOGW(TAG, "update: connection lost at %d%%; nothing changed, still running %s",
+                     (int)(100LL * (total - remaining) / total), cur->version);
+            return ESP_FAIL;
+        }
+        if ((err = esp_ota_write(h, buf, r)) != ESP_OK) {
+            esp_ota_abort(h);
+            return ota_fail(req, "500 Internal Server Error", remaining - r, "Writing failed (%s). Nothing changed.",
+                            esp_err_to_name(err));
+        }
         remaining -= r;
+        int q = (int)(4LL * (total - remaining) / total);
+        if (q > quarter && q < 4) { quarter = q; ESP_LOGI(TAG, "update: %d%%", q * 25); }
     }
-    if (esp_ota_end(h) != ESP_OK || esp_ota_set_boot_partition(part) != ESP_OK) return httpd_resp_send_500(req);
+    err = esp_ota_end(h);
+    if (err == ESP_ERR_OTA_VALIDATE_FAILED)
+        return ota_fail(req, "400 Bad Request", 0, "The file is damaged or incomplete (its checksum doesn't match). "
+                        "Nothing changed. Rebuild and upload again.");
+    if (err == ESP_OK) err = esp_ota_set_boot_partition(part);
+    if (err != ESP_OK)
+        return ota_fail(req, "500 Internal Server Error", 0, "Can't finish the update (%s). Nothing changed.",
+                        esp_err_to_name(err));
+    s_note.magic = NOTE_MAGIC;
+    snprintf(s_note.from, sizeof(s_note.from), "%.31s", cur->version);
+    snprintf(s_note.to, sizeof(s_note.to), "%.31s", to);
+    ESP_LOGI(TAG, "update: 100%%, checked OK; %s starts after the restart", to);
     s_ota_done = true;
-    return httpd_resp_sendstr(req, "Update written. brim restarts in a moment.");
+    char resp[120];
+    snprintf(resp, sizeof(resp), "{\"from\":\"%.31s\",\"to\":\"%.31s\"}", cur->version, to);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, resp);
+}
+
+// the running firmware, for the page to confirm the update after the restart
+static esp_err_t page_version(httpd_req_t *req)
+{
+    if (!host_ok(req)) return httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Wrong host");
+    char resp[64];
+    snprintf(resp, sizeof(resp), "{\"v\":\"%.31s\"}", sysinfo_version());
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(req, resp);
+}
+
+// upload with progress, plain reasons on failure, then wait for brim to come back and confirm the version
+static const char OTA_JS[] =
+    "(()=>{const kb=n=>Math.round(n/1024)+' KB',ok='#2e7d32',bad='#c62828';"
+    "function say(t,c){os.innerHTML=t;os.style.color=c||''}"
+    "function fail(t){pb.hidden=true;say('&#10007; '+t,bad);up.disabled=fw.disabled=false}"
+    "fw.onchange=()=>{const x=fw.files[0];up.disabled=!x;"
+    "say(x?x.name+', '+kb(x.size)+(/\\.bin$/i.test(x.name)?'':' &mdash; not a .bin file?'):'')};"
+    "up.onclick=()=>{const x=fw.files[0];if(!x)return;up.disabled=fw.disabled=true;pb.hidden=false;pb.value=0;"
+    "say('Starting upload&hellip;');const r=new XMLHttpRequest();r.open('POST','/update');"
+    "r.setRequestHeader('X-Brim-Key',up.dataset.k);r.timeout=300000;"
+    "r.upload.onprogress=e=>{if(e.lengthComputable){pb.value=e.loaded*100/e.total;"
+    "say('Uploading: '+Math.floor(pb.value)+'% ('+kb(e.loaded)+' of '+kb(e.total)+'). Keep this page open.')}};"
+    "r.upload.onload=()=>say('Uploaded. brim is checking the file&hellip;');"
+    "r.onload=()=>{if(r.status==200){const j=JSON.parse(r.responseText);pb.value=100;"
+    "say('&#10003; Saved '+j.to+' (was '+j.from+'). brim is restarting&hellip;',ok);wait(j.to)}"
+    "else fail(r.responseText||('Error '+r.status))};"
+    "r.onerror=()=>fail('The connection to brim dropped during the upload. Nothing changed: brim keeps its '"
+    "+'current firmware. Stay close to the Wi-Fi and try again.');"
+    "r.ontimeout=()=>fail('brim stopped answering. Nothing changed. Try again.');r.send(x)};"
+    "function wait(to){const t0=Date.now(),tick=()=>{const s=Math.round((Date.now()-t0)/1000);"
+    "fetch('/version',{cache:'no-store',signal:AbortSignal.timeout(2500)}).then(r=>r.json()).then(j=>{"
+    "pb.hidden=true;if(j.v==to)say('&#10003; Update complete: brim restarted and is running <b>'+to+'</b>.',ok);"
+    "else say('&#9888; brim restarted but is running '+j.v+', not '+to+': the new firmware failed its '"
+    "+'start-up check and brim went back to the old one. Check the USB log.',bad)}).catch(()=>{"
+    "if(s>120)say('brim hasn&rsquo;t come back on Wi-Fi after 2 min. Check the USB log, or put brim back on '"
+    "+'its charger and reload this page.',bad);"
+    "else{say('&#10003; Saved '+to+'. Waiting for brim to restart and rejoin Wi-Fi&hellip; '+s+' s',ok);"
+    "setTimeout(tick,2000)}})};setTimeout(tick,5000)}})();";
+
+static esp_err_t page_ota_js(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "text/javascript");
+    return httpd_resp_send(req, OTA_JS, sizeof(OTA_JS) - 1);
 }
 
 static void csv_chunk(const char *text, size_t len, void *ctx) { httpd_resp_send_chunk(ctx, text, len); }
@@ -495,6 +650,7 @@ static esp_err_t start_httpd(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.stack_size = 8192;
+    cfg.max_uri_handlers = 12;
     if (httpd_start(&s_httpd, &cfg) != ESP_OK) return ESP_FAIL;
     httpd_uri_t root = {.uri = "/", .method = HTTP_GET, .handler = page_root};
     httpd_uri_t save = {.uri = "/save", .method = HTTP_POST, .handler = page_save};
@@ -509,6 +665,10 @@ static esp_err_t start_httpd(void)
         httpd_register_uri_handler(s_httpd, &test);
         httpd_uri_t log = {.uri = "/bath.csv", .method = HTTP_GET, .handler = page_bathlog};
         httpd_register_uri_handler(s_httpd, &log);
+        httpd_uri_t ver = {.uri = "/version", .method = HTTP_GET, .handler = page_version};
+        httpd_register_uri_handler(s_httpd, &ver);
+        httpd_uri_t js = {.uri = "/ota.js", .method = HTTP_GET, .handler = page_ota_js};
+        httpd_register_uri_handler(s_httpd, &js);
     } else {
         httpd_register_err_handler(s_httpd, HTTPD_404_NOT_FOUND, page_redirect);
     }
