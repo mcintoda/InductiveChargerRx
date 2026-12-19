@@ -19,10 +19,10 @@ cost-model spreadsheet as well.
 | `sensors`: touch raw, dry, open board | ✅ | 18.6k 73.8k 73.0k 74.8k 15.9k 15.6k 15.2k, repeats within 0.1 % |
 | `sensors`: LIS2DW12 | ✅ | 0.01 / −0.00 / 0.99 g lying flat |
 | LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
-| Piezo `beep` | — | |
+| Piezo `beep` | — | Piezo not fitted yet |
 | Wi-Fi setup, "brim is connected" | ✅ | WPA3 home mesh network, RSSI −56 to −85 dBm on the open board depending on which access point it joins. ntfy 200, watchdog check-in 200 |
 | `alert test` | ✅ | Notification on the phone |
-| `fake 200`, full alarm | ✅ | BATH FULL notification received |
+| `fake 200`, full alarm | ✅ | BATH FULL notification received, LED flashes red |
 | Qi charging | — | |
 | Deep-sleep current | — | |
 
