@@ -38,6 +38,7 @@ one pass, plus the card and Wi-Fi QR code. Commands, the signing key and the per
 Boards flashed before 2026-11-23 need `idf.py erase-flash` once (the partition table moved to 0xC000).
 
 ## Bring-up builds and tools
+- **Windows PC setup, flashing and faster builds:** [docs/windows-setup.md](../docs/windows-setup.md)
 - **Before the boards arrive:** run it on an ESP32-S3-DevKitC-1 ([docs/devkit-test.md](../docs/devkit-test.md));
   `sdkconfig.devkit` only moves red to GPIO39. Never flash that build onto a brim board.
 - **One flash per board:** `idf.py build`, then `python3 tools/flash_unit.py --port <port> --serial A1` (bootloader,
