@@ -129,8 +129,13 @@ bool net_wifi_connect(const settings_t *s, int timeout_ms)
     if (!s_wifi_started) { esp_wifi_start(); s_wifi_started = true; }
     esp_wifi_connect();
     EventBits_t b = xEventGroupWaitBits(s_ev, EV_GOT_IP, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms));
-    if (!(b & EV_GOT_IP)) ESP_LOGW(TAG, "Wi-Fi connect timed out");
-    return b & EV_GOT_IP;
+    if (!(b & EV_GOT_IP)) { ESP_LOGW(TAG, "Wi-Fi connect timed out"); return false; }
+    // backup resolver: on the first board's mesh network the router's DNS didn't answer the first lookup after each
+    // join (getaddrinfo 202 after 7 s; the next lookup worked). lwIP moves to the backup server when the main one
+    // times out. Set after the lease, which may fill both slots
+    esp_netif_dns_info_t d = {.ip = {.type = ESP_IPADDR_TYPE_V4, .u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1)}};
+    esp_netif_set_dns_info(s_sta, ESP_NETIF_DNS_BACKUP, &d);
+    return true;
 }
 
 void net_wifi_stop(void)
@@ -175,21 +180,25 @@ int net_watchdog(const settings_t *s, const char *delay)
 {
     char url[160];
     snprintf(url, sizeof(url), "https://%s/%s/" WATCHDOG_SEQ, s->ntfy_host, s->topic);
-    esp_http_client_config_t cfg = {.url = url, .method = delay ? HTTP_METHOD_POST : HTTP_METHOD_DELETE,
-                                    .timeout_ms = 8000, .crt_bundle_attach = esp_crt_bundle_attach};
-    esp_http_client_handle_t c = esp_http_client_init(&cfg);
     static const char *msg = "No word from brim for 3 days. Its battery may be flat, or it may have lost your Wi-Fi. "
                              "Put it on its charger to check.";
-    if (delay) {
-        esp_http_client_set_header(c, "In", delay);
-        esp_http_client_set_header(c, "Title", "brim hasn't checked in");
-        esp_http_client_set_header(c, "Priority", "4");
-        esp_http_client_set_header(c, "Tags", "warning");
-        esp_http_client_set_post_field(c, msg, strlen(msg));
+    int code = -1;
+    for (int i = 0; i < 3 && code < 0; i++) {          // -1 = no connection (e.g. DNS): retry like alerts do
+        if (i) vTaskDelay(pdMS_TO_TICKS(2000));
+        esp_http_client_config_t cfg = {.url = url, .method = delay ? HTTP_METHOD_POST : HTTP_METHOD_DELETE,
+                                        .timeout_ms = 8000, .crt_bundle_attach = esp_crt_bundle_attach};
+        esp_http_client_handle_t c = esp_http_client_init(&cfg);
+        if (delay) {
+            esp_http_client_set_header(c, "In", delay);
+            esp_http_client_set_header(c, "Title", "brim hasn't checked in");
+            esp_http_client_set_header(c, "Priority", "4");
+            esp_http_client_set_header(c, "Tags", "warning");
+            esp_http_client_set_post_field(c, msg, strlen(msg));
+        }
+        esp_err_t err = esp_http_client_perform(c);
+        code = err == ESP_OK ? esp_http_client_get_status_code(c) : -1;
+        esp_http_client_cleanup(c);
     }
-    esp_err_t err = esp_http_client_perform(c);
-    int code = err == ESP_OK ? esp_http_client_get_status_code(c) : -1;
-    esp_http_client_cleanup(c);
     ESP_LOGI(TAG, "watchdog %s -> %d", delay ? delay : "cancel", code);
     return code;
 }

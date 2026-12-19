@@ -20,11 +20,15 @@ cost-model spreadsheet as well.
 | `sensors`: LIS2DW12 | ✅ | 0.01 / −0.00 / 0.99 g lying flat |
 | LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
 | Piezo `beep` | — | |
-| Wi-Fi setup, "brim is connected" | ✅ | WPA3 home network, RSSI −56 dBm on the open board. ntfy 200, watchdog check-in 200 |
+| Wi-Fi setup, "brim is connected" | ✅ | WPA3 home mesh network, RSSI −56 to −85 dBm on the open board depending on which access point it joins. ntfy 200, watchdog check-in 200 |
 | Qi charging | — | |
 | Deep-sleep current | — | |
 
 ### Firmware fixes found on this board
+- **First DNS lookup after each Wi-Fi join failed** (`getaddrinfo() returns 202` after 7 s; the next lookup 4 s later
+  worked) on the home mesh network, so the watchdog check-in failed on 2 boots in a row. Added a backup resolver
+  (1.1.1.1, which lwIP uses only when the router's DNS times out) and 3 tries for the check-in, as alerts already
+  had.
 - **Stack overflow in task console_repl** on `alert test`. The console ran with ESP-IDF's default 4 KB stack, but
   `alert` joins Wi-Fi and does the TLS handshake from that task. Raised to 10 KB (the main task has 8 KB).
 - `61e9a66`: **FDC1004 read failed: ESP_ERR_TIMEOUT.** At `CONFIG_FREERTOS_HZ=100`, `pdMS_TO_TICKS(4)` is 0 ticks, so
