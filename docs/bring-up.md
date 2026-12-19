@@ -46,7 +46,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   |---|---|
   | `info` | Firmware version, unexpected restarts, settings (no password), which parts answered, bath state |
   | `sensors` | One reading of everything: touch raw counts and level, a fresh FDC1004 pF reading, water °C, battery mV / %, charger, gravity |
-  | `fake <mm>` / `fake off` | Pretend the water is at that level: drives the real alert rules, phone and sounder, with no water |
+  | `fake <mm>` / `fake off` | Pretend the water is at that level: drives the real alert rules, phone and sounder, with no water. Turns itself off after 30 min, when USB has been unplugged for 20 s, or before brim goes into a real (battery) deep sleep, so a forgotten fake can't run the battery down with alerts |
   | `alert nearly`, `full`, `hot`, `battery` or `test` | Send one alert now (phone + light + sounder) |
   | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 10 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
   | `log` | Print the last bath as CSV (also on the settings page: *Last bath log*) |

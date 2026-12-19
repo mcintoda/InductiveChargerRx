@@ -76,6 +76,27 @@ static void cal_save(void)
 static bool s_rail_held;                       // sensor rail kept on while awake (FDC fitted)
 static volatile bool s_web_running;              // bench `web` page open: don't sleep or wake under it
 static RTC_DATA_ATTR float s_fake_mm = NAN;    // bench console: pretend the water is at this level (NAN = off)
+static RTC_DATA_ATTR double s_fake_t, s_nousb_t;   // when it was set; since when USB has been gone (0 = attached)
+#define FAKE_MAX_S   (30 * 60)                    // a forgotten fake can't run the battery down with alerts:
+#define FAKE_NOUSB_S 20                           // off after 30 min, or once USB has been unplugged for 20 s
+
+static double now_s(void);
+
+// called every sample and every second of the USB wait. USB drops for ~1 s on each wake (the 1 ms deep sleep), so
+// "unplugged" needs 20 s in a row
+static void fake_expire(void)
+{
+    if (isnan(s_fake_mm)) return;
+    double t = now_s();
+    if (usb_serial_jtag_is_connected()) s_nousb_t = 0;
+    else if (s_nousb_t == 0) s_nousb_t = t;
+    const char *why = t - s_fake_t > FAKE_MAX_S ? "30 min passed"
+                      : (s_nousb_t > 0 && t - s_nousb_t > FAKE_NOUSB_S) ? "USB unplugged" : NULL;
+    if (why) {
+        s_fake_mm = NAN;
+        ESP_LOGW(TAG, "fake level off: %s", why);
+    }
+}
 static float s_last_pf[FDC_CH];                // last FDC1004 reading, for the console
 
 static settings_t s_set;
@@ -252,6 +273,7 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
     double t0 = now_s();
     while (usb_serial_jtag_is_connected()) {
         vTaskDelay(pdMS_TO_TICKS(1000));
+        fake_expire();
         const char *why = NULL;
         if (power_on_charger() != charger) why = charger ? "taken off the charger" : "put on the charger";
         else if (timer_s && now_s() - t0 >= timer_s) why = "timer";
@@ -301,6 +323,10 @@ static void sleep_now(int touch_pad, uint64_t timer_s)
     }
     if (timer_s) esp_sleep_enable_timer_wakeup(timer_s * 1000000ULL);
     if (usb_serial_jtag_is_connected()) usb_wait(touch_pad, timer_s);
+    if (!isnan(s_fake_mm)) {                          // a real battery sleep: the bench session is over
+        s_fake_mm = NAN;
+        ESP_LOGW(TAG, "fake level off: USB unplugged");
+    }
     ESP_LOGI(TAG, "deep sleep (wake pad %d, timer %llus)", touch_pad, timer_s);
     esp_deep_sleep_start();
 }
@@ -506,7 +532,11 @@ static int cmd_fake(int argc, char **argv)
 {
     if (argc < 2) { printf("fake <mm above the bottom of pad 1> | fake off\n"); return 1; }
     s_fake_mm = strcmp(argv[1], "off") ? strtof(argv[1], NULL) : NAN;
-    printf(isnan(s_fake_mm) ? "fake level off\n" : "pretending the water is at %.1f mm\n", s_fake_mm);
+    s_fake_t = now_s();
+    s_nousb_t = 0;
+    if (isnan(s_fake_mm)) printf("fake level off\n");
+    else printf("pretending the water is at %.1f mm (off by itself after 30 min, or 20 s after USB is unplugged)\n",
+                s_fake_mm);
     return 0;
 }
 
@@ -792,6 +822,7 @@ static void bath_mode(void)
             r.raw_frac[LVL_REF] = fr.ref_frac;
             r.all_wet = fr.ref_wet && fr.top_full == 6;
         }
+        fake_expire();
         if (!isnan(s_fake_mm)) {                          // bench console "fake": pretend the water is at s_fake_mm
             r.wet = s_fake_mm > 0;
             r.level_mm = fminf(fmaxf(s_fake_mm, 0), LVL_RANGE_MM);
