@@ -44,7 +44,7 @@ Boards flashed before 2026-11-23 need `idf.py erase-flash` once (the partition t
 - **One flash per board:** `idf.py build`, then `python3 tools/flash_unit.py --port <port> --serial A1` (bootloader,
   partitions, app and factory data in one write). The same image does all of bring-up: with USB attached it never
   deep-sleeps (it waits awake for the wake conditions and restarts like a wake); unplugged it sleeps normally.
-  Code changes: `idf.py app-flash` while the cable is on, the settings page's upload after.
+  Code changes: `idf.py flash` while the cable is on (not `app-flash`, which leaves the board on a Wi-Fi-uploaded slot), the settings page's upload after.
 - **USB console** (`brim>`; any build while a computer is attached): `info`, `sensors`, `fake <mm>|off`,
   `alert nearly|full|hot|battery|test`, `led <state>`, `beep [chirp]`, `log`, `recal`. See docs/bring-up.md §0.
 - **Last bath log:** 2 s samples (up to 512) saved to flash before each sleep; *Last bath log (CSV)* on the settings

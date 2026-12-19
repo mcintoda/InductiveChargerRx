@@ -49,16 +49,23 @@ cd $HOME\brim\firmware
 | Task | Command |
 |---|---|
 | First flash of a new board (firmware plus serial number plus setup password) | `python tools\flash_unit.py --port COM5 --serial A1` |
-| Update the firmware only (keeps the serial number and password) | `idf.py -p COM5 app-flash monitor` |
+| Update the firmware over USB (keeps the serial number, password and settings) | `idf.py -p COM5 flash monitor` |
 | Console only | `idf.py -p COM5 monitor` (quit with **Ctrl+]**) |
 | Show a unit's setup network and password again | `type labels\A1-card.txt` |
 
-Do not use `idf.py flash` on a new board: it writes the firmware but not the factory data, and the unit then refuses
-to open its setup network.
+On a **new** board use `flash_unit.py` first: `idf.py flash` writes the firmware but not the factory data, and the
+unit then refuses to open its setup network. On a board that has been through `flash_unit.py`, `idf.py flash` leaves
+the factory data and settings alone.
+
+**Use `flash`, not `app-flash`.** The board has two firmware slots. An update from the settings page goes into the
+other slot and makes the board start from there. `app-flash` always writes slot 1 and does not change which slot
+starts, so after a Wi-Fi update the board keeps running the uploaded firmware and the USB flash seems to do
+nothing. The monitor then warns "Checksum mismatch between flashed and built applications", and `App version` in the
+boot log shows the old version. `flash` also resets the slot choice to slot 1.
 
 ## 4. Faster builds
 
-A normal update (`git pull`, then `idf.py -p COM5 app-flash monitor`) recompiles only the changed files and should take
+A normal update (`git pull`, then `idf.py -p COM5 flash monitor`) recompiles only the changed files and should take
 30–60 s. These settings keep it that way:
 
 1. **Exclude the build folders from Windows Defender.** Defender scans every file the compiler writes, which makes
@@ -72,7 +79,7 @@ A normal update (`git pull`, then `idf.py -p COM5 app-flash monitor`) recompiles
    ```powershell
    [Environment]::SetEnvironmentVariable("IDF_CCACHE_ENABLE", "1", "User")
    ```
-3. **Use one command.** `app-flash` builds first, so a separate `idf.py build` is not needed.
+3. **Use one command.** `flash` builds first, so a separate `idf.py build` is not needed.
 4. **Avoid full rebuilds.** Do not delete `build\` or `sdkconfig` unless asked to. A full rebuild (5–10 min) also
    happens once when a new firmware setting is added to `main/Kconfig.projbuild`.
 5. **Keep the project off OneDrive-synced folders.** Syncing slows builds a lot.
