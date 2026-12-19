@@ -820,11 +820,12 @@ static void bath_mode(void)
         status_led(led);
         // "--" until there is a value: the rate needs ~1 min of wet samples, the temperature is read only once wet
         // (the TMP117 tab goes under before PAD1), and the battery is unknown while a computer is attached
+        // fixed-width fields, so successive lines line up in columns
         char rs[24] = "--", ts[24] = "--", bs[40];
-        if (in.rate_ok) snprintf(rs, sizeof(rs), "%.2f mm/min", in.rate_mm_min);
-        if (!isnan(temp)) snprintf(ts, sizeof(ts), "%.2f C", temp);
-        if (batt >= 0) snprintf(bs, sizeof(bs), "%d mV (%d %%)", batt_mv, batt);
-        else snprintf(bs, sizeof(bs), "%d mV (USB)", batt_mv);
+        if (in.rate_ok) snprintf(rs, sizeof(rs), "%.2f", in.rate_mm_min);
+        if (!isnan(temp)) snprintf(ts, sizeof(ts), "%.2f", temp);
+        if (batt >= 0) snprintf(bs, sizeof(bs), "%4d mV (%3d %%)", batt_mv, batt);
+        else snprintf(bs, sizeof(bs), "%4d mV (USB)", batt_mv);
         // dry and nothing to report: one '.' per sample instead of a full line (a full line on the first dry sample
         // and once a minute, so the voltage still shows)
         if (!r.wet && t_dry != 0 && t - t_line < 60) {
@@ -835,7 +836,8 @@ static void bath_mode(void)
             if (dots) printf("\n");
             dots = 0;
             t_line = t;
-            ESP_LOGI(TAG, "level %.1f mm (pads full %d/6) rate %s temp %s batt %s", r.level_mm, r.top_full, rs, ts, bs);
+            ESP_LOGI(TAG, "level %5.1f mm | pads full %d/6 | rate %6s mm/min | temp %5s C | batt %s", r.level_mm,
+                     r.top_full, rs, ts, bs);
         }
 
         if (!r.wet) {
