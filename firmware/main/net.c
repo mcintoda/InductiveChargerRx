@@ -30,6 +30,7 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "lwip/sockets.h"
+#include "lwip/netdb.h"
 
 static const char *TAG = "net";
 static EventGroupHandle_t s_ev;
@@ -199,6 +200,28 @@ void net_wifi_stop(void)
 const char *net_ip(void) { return s_ip; }
 bool net_wifi_up(void) { return s_wifi_started && (xEventGroupGetBits(s_ev) & EV_GOT_IP); }
 
+// timed name lookup before a send, to tell a slow DNS from a slow connection (A1's mesh: 6-13 s sends). lwIP caches
+// the answer, so the HTTP client's own lookup right after is instant
+static void dns_check(const char *host)
+{
+    struct addrinfo hints = {.ai_family = AF_INET, .ai_socktype = SOCK_STREAM}, *res = NULL;
+    int64_t t0 = esp_timer_get_time();
+    int e = getaddrinfo(host, "443", &hints, &res);
+    float dt = (esp_timer_get_time() - t0) / 1e6f;
+    if (e == 0 && res) {
+        char ip[16];
+        inet_ntoa_r(((struct sockaddr_in *)res->ai_addr)->sin_addr, ip, sizeof(ip));
+        ESP_LOGI(TAG, "DNS %s -> %s in %.2f s", host, ip, dt);
+    } else {
+        esp_netif_dns_info_t m = {0}, b = {0};
+        esp_netif_get_dns_info(s_sta, ESP_NETIF_DNS_MAIN, &m);
+        esp_netif_get_dns_info(s_sta, ESP_NETIF_DNS_BACKUP, &b);
+        ESP_LOGW(TAG, "DNS %s failed (%d) after %.1f s; servers " IPSTR " / " IPSTR, host, e, dt,
+                 IP2STR(&m.ip.u_addr.ip4), IP2STR(&b.ip.u_addr.ip4));
+    }
+    if (res) freeaddrinfo(res);
+}
+
 esp_err_t net_ntfy(const settings_t *s, const char *title, const char *msg, int priority, const char *tags)
 {
     return net_ntfy_click(s, title, msg, priority, tags, NULL);
@@ -219,14 +242,15 @@ esp_err_t net_ntfy_click(const settings_t *s, const char *title, const char *msg
     if (click && click[0]) esp_http_client_set_header(c, "Click", click);
     esp_http_client_set_post_field(c, msg, strlen(msg));
     ESP_LOGI(TAG, "ntfy '%s': sending to %s", title, s->ntfy_host);
-    int64_t t0 = esp_timer_get_time();
     fast(true);
+    dns_check(s->ntfy_host);
+    int64_t t0 = esp_timer_get_time();
     esp_err_t err = esp_http_client_perform(c);
     fast(false);
     int code = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
     if (err == ESP_OK && code != 200) err = ESP_FAIL;
-    ESP_LOGI(TAG, "ntfy '%s' -> %s (%d) in %.1f s", title, esp_err_to_name(err), code,
+    ESP_LOGI(TAG, "ntfy '%s' -> %s (%d) in %.1f s after DNS", title, esp_err_to_name(err), code,
              (esp_timer_get_time() - t0) / 1e6);
     return err;
 }
@@ -242,6 +266,7 @@ int net_watchdog(const settings_t *s, const char *delay)
                              "Put it on its charger to check.";
     int code = -1;
     ESP_LOGI(TAG, "watchdog %s: sending", delay ? delay : "cancel");
+    dns_check(s->ntfy_host);
     for (int i = 0; i < 3 && code < 0; i++) {          // -1 = no connection (e.g. DNS): retry like alerts do
         if (i) vTaskDelay(pdMS_TO_TICKS(2000));
         esp_http_client_config_t cfg = {.url = url, .method = delay ? HTTP_METHOD_POST : HTTP_METHOD_DELETE,
