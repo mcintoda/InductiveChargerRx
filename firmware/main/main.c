@@ -316,15 +316,15 @@ static int cmd_sensors(int argc, char **argv)
         for (int i = 0; i < LVL_CH; i++) printf(" %lu", (unsigned long)raw[i]);
         printf("\nlevel %.1f mm, top pad %d, wet %d, REF %.2f\n", r.level_mm, r.top_full, r.wet, r.raw_frac[LVL_REF]);
     }
-    if (s_fdc_fitted) printf("FDC pF (last bath sample): %.3f %.3f %.3f %.3f\n", s_last_pf[0], s_last_pf[1], s_last_pf[2],
-                             s_last_pf[3]);
+    float pf[FDC_CH];
+    if (s_fdc_fitted && fdc_sample(pf)) printf("FDC pF: %.3f %.3f %.3f %.3f\n", pf[0], pf[1], pf[2], pf[3]);
     float c;
     if (tmp117_read(&c) == ESP_OK) printf("water %.2f C\n", c);
     int mv = power_battery_mv();
     printf("battery %d mV (%d %%), on charger %d, charging %d\n", mv, power_battery_level(), power_on_charger(),
            power_charging());
     float g[3];
-    if (s_acc_fitted && accel_gravity(g) == ESP_OK) printf("gravity %.2f %.2f %.2f g\n", g[0], g[1], g[2]);
+    if (s_acc_fitted && accel_ensure_running() == ESP_OK && accel_gravity(g) == ESP_OK) printf("gravity %.2f %.2f %.2f g\n", g[0], g[1], g[2]);
     return 0;
 }
 

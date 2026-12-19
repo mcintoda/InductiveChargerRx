@@ -13,5 +13,6 @@ bool accel_present(void);
 esp_err_t accel_arm_wake(void);
 // awake: 400 Hz, double-tap detection (polled with accel_events), gravity readable.
 esp_err_t accel_awake(void);
+esp_err_t accel_ensure_running(void);   // starts it (accel_awake) if it is still powered down
 uint8_t accel_events(void);               // reads and clears the latched sources (ACC_EV_*)
 esp_err_t accel_gravity(float g[3]);      // in g

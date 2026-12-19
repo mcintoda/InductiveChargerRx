@@ -2,6 +2,8 @@
 
 #include "board.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sensor_bus.h"
 
 static const char *TAG = "accel";
@@ -54,6 +56,18 @@ esp_err_t accel_awake(void)
     if (err == ESP_OK) err = w(CTRL4_INT1, 0x08);      // INT1_TAP (double tap) on the pin as well
     accel_events();
     if (err != ESP_OK) ESP_LOGW(TAG, "awake config: %s", esp_err_to_name(err));
+    return err;
+}
+
+esp_err_t accel_ensure_running(void)
+{
+    // after power-up (or a reset of the chip) CTRL1 = 0: power-down, and the outputs read exactly 0 g. Setup mode
+    // never configures it, so the bench `sensors` command starts it here when needed
+    uint8_t c1 = 0;
+    esp_err_t err = sensor_reg_read(LIS2DW12_ADDR, CTRL1, &c1, 1);
+    if (err != ESP_OK || (c1 >> 4) != 0) return err;
+    err = accel_awake();
+    vTaskDelay(pdMS_TO_TICKS(50));                     // a few samples at 400 Hz
     return err;
 }
 
