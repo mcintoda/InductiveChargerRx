@@ -13,6 +13,7 @@ typedef struct {
 esp_err_t net_init(void);
 bool net_wifi_connect(const settings_t *s, int timeout_ms);
 void net_wifi_stop(void);
+void net_hold(bool hold);                   // true: net_wifi_stop() does nothing (bench `web` session)
 esp_err_t net_ntfy(const settings_t *s, const char *title, const char *msg, int priority, const char *tags);
 esp_err_t net_ntfy_click(const settings_t *s, const char *title, const char *msg, int priority, const char *tags,
                          const char *click);   // click: URL opened when the notification is tapped

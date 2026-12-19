@@ -138,8 +138,12 @@ bool net_wifi_connect(const settings_t *s, int timeout_ms)
     return true;
 }
 
+static volatile bool s_hold;
+void net_hold(bool hold) { s_hold = hold; }
+
 void net_wifi_stop(void)
 {
+    if (s_hold) return;                       // the bench `web` session keeps the radio up meanwhile
     if (s_wifi_started) { esp_wifi_disconnect(); esp_wifi_stop(); s_wifi_started = false; }
     xEventGroupClearBits(s_ev, EV_GOT_IP);
 }

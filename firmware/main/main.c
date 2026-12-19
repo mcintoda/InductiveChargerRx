@@ -73,6 +73,7 @@ static void cal_save(void)
         s_fdc_saved = s_fdc;
 }
 static bool s_rail_held;                       // sensor rail kept on while awake (FDC fitted)
+static volatile bool s_web_running;              // bench `web` page open: don't sleep or wake under it
 static RTC_DATA_ATTR float s_fake_mm = NAN;    // bench console: pretend the water is at this level (NAN = off)
 static float s_last_pf[FDC_CH];                // last FDC1004 reading, for the console
 
@@ -176,6 +177,16 @@ static RTC_DATA_ATTR double s_next_checkin, s_next_status;
 static RTC_DATA_ATTR bool s_empty_sent;
 #define BATT_EMPTY_MV 3450           // RT9080 needs ~3.5 V for 3.3 V at Wi-Fi peaks; the cell's PCM cuts at ~2.5-3 V
 
+// every phone notification ends with the battery voltage (bench and field diagnostics)
+static esp_err_t ntfy(const char *title, const char *msg, int prio, const char *tags, const char *click)
+{
+    char m[400];
+    int mv = power_battery_mv();
+    if (mv > 0) snprintf(m, sizeof(m), "%s Battery %.2f V.", msg, mv / 1000.0);
+    else snprintf(m, sizeof(m), "%s", msg);
+    return net_ntfy_click(&s_set, title, m, prio, tags, click);
+}
+
 static void checkin(bool online)
 {
     double now = now_s();
@@ -191,7 +202,7 @@ static void checkin(bool online)
     if (!power_on_charger() && pct >= 0 && pct < POLICY_LOW_BATT_PCT && !s_policy.lowbat_sent) {
         char m[96];
         snprintf(m, sizeof(m), "Battery at %d %%. Put brim on a Qi charger soon.", pct);
-        if (net_ntfy(&s_set, "brim battery low", m, 3, "battery") == ESP_OK) s_policy.lowbat_sent = true;
+        if (ntfy("brim battery low", m, 3, "battery", NULL) == ESP_OK) s_policy.lowbat_sent = true;
     }
     if (now >= s_next_status) {
         char m[256];
@@ -204,7 +215,7 @@ static void checkin(bool online)
         l = strlen(m);
         if (sysinfo_crashes())
             snprintf(m + l, sizeof(m) - l, " %d unexpected restart(s), last: %s.", sysinfo_crashes(), sysinfo_last_crash());
-        if (net_ntfy(&s_set, "brim OK", m, 1, "white_check_mark") == ESP_OK) s_next_status = now + STATUS_S;
+        if (ntfy("brim OK", m, 1, "white_check_mark", NULL) == ESP_OK) s_next_status = now + STATUS_S;
     }
     if (!online) net_wifi_stop();
 }
@@ -234,6 +245,7 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
             wake = (!isnan(s_fake_mm) && s_fake_mm > lvl_pad_top_mm(touch_pad) - 4.5f) ||
                    (sense_read(raw, 2) == ESP_OK && lvl_compute(&c, raw).raw_frac[touch_pad - 1] >= 0.5f);
         }
+        if (wake && s_web_running) wake = false;     // the bench page is open (maybe mid-upload): wake after it
         if (wake) {
             esp_sleep_enable_timer_wakeup(1000);      // on top of the sources sleep_now armed: fires first
             esp_deep_sleep_start();
@@ -272,7 +284,7 @@ static bool send(const policy_out_t *o)
     if (!net_wifi_connect(&s_set, 10000)) { ESP_LOGW(TAG, "no Wi-Fi: '%s' not sent", o->title); return false; }
     bool ok = false;
     for (int i = 0; i < 3 && !ok; i++) {
-        ok = net_ntfy(&s_set, o->title, o->msg, o->priority, o->tags) == ESP_OK;
+        ok = ntfy(o->title, o->msg, o->priority, o->tags, NULL) == ESP_OK;
         if (!ok) vTaskDelay(pdMS_TO_TICKS(2000));
     }
     net_wifi_stop();          // the radio is the biggest load: off between alerts (reconnecting takes ~2 s)
@@ -393,6 +405,46 @@ static int cmd_alert(int argc, char **argv)
     return 1;
 }
 
+// bench: the charger-mode settings page (settings, bath log, firmware upload) without a Qi pad. A computer on the
+// USB console means the device is in hand, which is what the double-tap proves on the pad, so it opens unlocked
+static net_status_t s_bench_st = {.battery_pct = -1};
+static void web_task(void *arg)
+{
+    net_hold(true);
+    if (!net_wifi_connect(&s_set, 15000)) {
+        printf("web: can't join '%s'\n", s_set.ssid);
+    } else {
+        s_bench_st.battery_pct = power_battery_level();
+        s_bench_st.charging = power_charging();
+        net_web_start(&s_set, &s_bench_st);
+        net_unlock(10 * 60);
+        printf("web: settings page at http://%s/ for 10 min, unlocked (firmware upload: build\\brim.bin)\n", net_ip());
+        for (int i = 0; i < 10 * 60; i++) {
+            if (net_ota_done() || net_web_saved()) {
+                printf("web: %s, restarting\n", net_ota_done() ? "new firmware written" : "settings saved");
+                vTaskDelay(pdMS_TO_TICKS(1500));
+                esp_restart();
+            }
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+        net_web_stop();
+        printf("web: settings page closed\n");
+    }
+    net_hold(false);
+    net_wifi_stop();
+    s_web_running = false;
+    vTaskDelete(NULL);
+}
+
+static int cmd_web(int argc, char **argv)
+{
+    if (!settings_provisioned(&s_set) || !s_set.wifi_ok) { printf("web: set up Wi-Fi first\n"); return 1; }
+    if (s_web_running) { printf("web: already open\n"); return 0; }
+    s_web_running = true;
+    if (xTaskCreate(web_task, "web", 8192, NULL, 4, NULL) != pdPASS) { s_web_running = false; return 1; }
+    return 0;
+}
+
 static void print_chunk(const char *text, size_t len, void *ctx) { fwrite(text, 1, len, stdout); }
 static int cmd_log(int argc, char **argv)
 {
@@ -423,6 +475,7 @@ static void bench_console_start(void)
          .func = cmd_fake},
         {.command = "alert", .help = "alert nearly|full|hot|battery|test: send one alert now", .func = cmd_alert},
         {.command = "log", .help = "print the last bath log as CSV", .func = cmd_log},
+        {.command = "web", .help = "open the settings / firmware-upload page for 10 min (as on the charger)", .func = cmd_web},
         {.command = "recal", .help = "replace the dry calibration (device must be dry)", .func = cmd_recal},
     };
     esp_console_repl_t *repl = NULL;
@@ -487,7 +540,7 @@ static void charger_mode(bool placed)
         char url[40], msg[96];
         snprintf(url, sizeof(url), "http://%s/", net_ip());
         snprintf(msg, sizeof(msg), "Tap for settings (open for 10 min): %s", url);
-        if (placed) net_ntfy_click(&s_set, "brim is charging", msg, 1, "battery", url);   // priority 1: silent
+        if (placed) ntfy("brim is charging", msg, 1, "battery", url);   // priority 1: silent
         checkin(true);
     }
     // changes need physical presence: a double-tap on the device (no accelerometer: the first 2 min on the pad)
@@ -729,8 +782,8 @@ void app_main(void)
         if (net_wifi_connect(&s_set, 20000)) {
             s_set.wifi_ok = true;
             settings_save(&s_set);
-            net_ntfy(&s_set, "brim is connected",
-                     "Alerts will arrive here. Put brim in its bracket with the arrows at your full line.", 3, "bathtub");
+            ntfy("brim is connected",
+                     "Alerts will arrive here. Put brim in its bracket with the arrows at your full line.", 3, "bathtub", NULL);
             s_next_status = now_s() + STATUS_S;          // the first "brim OK" comes a week from now
             checkin(true);
             net_wifi_stop();
