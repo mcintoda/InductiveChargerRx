@@ -20,7 +20,7 @@ cost-model spreadsheet as well.
 | `sensors`: LIS2DW12 | ✅ | 0.01 / −0.00 / 0.99 g lying flat |
 | LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
 | Piezo `beep` | — | |
-| Wi-Fi setup, "brim is connected" | — | |
+| Wi-Fi setup, "brim is connected" | ✅ | WPA3 home network, RSSI −56 dBm on the open board. ntfy 200, watchdog check-in 200 |
 | Qi charging | — | |
 | Deep-sleep current | — | |
 
