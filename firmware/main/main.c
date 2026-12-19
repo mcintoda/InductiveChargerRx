@@ -421,6 +421,9 @@ static void bench_console_start(void)
     esp_console_repl_t *repl = NULL;
     esp_console_repl_config_t rc = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     rc.prompt = "brim>";
+    // commands run in this task: `alert` joins Wi-Fi and does the TLS handshake to ntfy (~6-8 KB of stack, like the
+    // 8 KB main task that normally sends alerts). The 4 KB default overflowed on the first board's `alert test`
+    rc.task_stack_size = 10 * 1024;
     esp_console_dev_usb_serial_jtag_config_t dev = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
     if (esp_console_new_repl_usb_serial_jtag(&dev, &rc, &repl) != ESP_OK) return;
     esp_console_register_help_command();

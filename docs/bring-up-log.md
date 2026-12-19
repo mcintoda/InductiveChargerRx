@@ -25,6 +25,8 @@ cost-model spreadsheet as well.
 | Deep-sleep current | — | |
 
 ### Firmware fixes found on this board
+- **Stack overflow in task console_repl** on `alert test`. The console ran with ESP-IDF's default 4 KB stack, but
+  `alert` joins Wi-Fi and does the TLS handshake from that task. Raised to 10 KB (the main task has 8 KB).
 - `61e9a66`: **FDC1004 read failed: ESP_ERR_TIMEOUT.** At `CONFIG_FREERTOS_HZ=100`, `pdMS_TO_TICKS(4)` is 0 ticks, so
   the DONE poll never waited. The 3 ms sensor-rail power-up delay had the same bug. Rule from now on: never ask for
   less than 10 ms through `pdMS_TO_TICKS`. Use whole ticks, or `esp_rom_delay_us` for short waits.
