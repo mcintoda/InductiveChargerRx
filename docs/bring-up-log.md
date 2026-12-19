@@ -15,7 +15,7 @@ cost-model spreadsheet as well.
 | Boot log | ✅ | `FDC1004 fitted, wake pad 2`, `LIS2DW12 fitted` |
 | `sensors`: TMP117 | ✅ | 22.1–22.3 °C at room temperature |
 | `sensors`: battery ADC | ✅ | 3704–3730 mV on a 3.7 V supply |
-| `sensors`: FDC1004, dry, open board | ✅ | 6.54 / 3.68 / 3.84 / 4.32 pF, repeats within 0.01 pF |
+| `sensors`: FDC1004, dry, open board | ✅ | 6.54 / 3.68 / 3.84 / 4.32 pF, repeats within 0.01 pF. With the battery fitted: 6.37 / 3.58 / 3.75 / 4.24 pF, pads 5, 6 and REF repeat within ±0.005 pF. Pad 1 jumped once to 6.88 (USB cable or hand near it?): watch for it |
 | `sensors`: touch raw, dry, open board | ✅ | 18.6k 73.8k 73.0k 74.8k 15.9k 15.6k 15.2k, repeats within 0.1 % |
 | `sensors`: LIS2DW12 | ✅ | 0.01 / −0.00 / 0.99 g lying flat |
 | LED `red` / `green` / `blue` | ✅ | Each color correct, so D1 is fitted the right way round. Brightness default set to 10 % |
@@ -23,6 +23,7 @@ cost-model spreadsheet as well.
 | Wi-Fi setup, "brim is connected" | ✅ | WPA3 home mesh network, RSSI −56 to −85 dBm on the open board depending on which access point it joins. ntfy 200, watchdog check-in 200 |
 | `alert test` | ✅ | Notification on the phone |
 | `fake 200`, full alarm | ✅ | BATH FULL notification received, LED flashes red |
+| Battery fitted | ✅ | 3708–3716 mV |
 | Qi charging | — | |
 | Deep-sleep current | — | |
 
