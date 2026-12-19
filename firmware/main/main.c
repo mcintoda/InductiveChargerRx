@@ -15,6 +15,7 @@
 //   touch    ESP32-S3 touch, ratiometric live reference (automatic fallback when no FDC1004 answers)
 //   compare  both run; every sample is logged as a CMP line on the USB console; alarms from touch
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -436,6 +437,23 @@ static void net_log_verbose(bool on)
                                  "esp_ota_ops", "dhcpc", "dhcps", "esp_sntp", "sntp", "esp-x509-crt-bundle"};
     for (int i = 0; i < (int)(sizeof(tags) / sizeof(tags[0])); i++)
         esp_log_level_set(tags[i], on ? ESP_LOG_INFO : ESP_LOG_WARN);
+}
+
+// "wifi:Invalid MMIE" (error level, so a tag level can't hide it without hiding real Wi-Fi errors): on a WPA3 mesh
+// the access points broadcast signed management frames that brim can't check until its join has finished, so it
+// drops them (correctly) and says so, often twice per join. Filtered out of the log unless `verbose on`
+static vprintf_like_t s_log_out;
+static int log_filter(const char *fmt, va_list ap)
+{
+    if (!s_verbose) {
+        char line[160];
+        va_list cp;
+        va_copy(cp, ap);
+        vsnprintf(line, sizeof(line), fmt, cp);
+        va_end(cp);
+        if (strstr(line, "Invalid MMIE")) return 0;
+    }
+    return s_log_out(fmt, ap);
 }
 
 static int cmd_verbose(int argc, char **argv)
@@ -874,6 +892,7 @@ void app_main(void)
     esp_log_level_set("gpio", ESP_LOG_WARN);
     if (s_verbose < 0) s_verbose = CONFIG_BRIM_WIFI_VERBOSE;
     net_log_verbose(s_verbose);
+    s_log_out = esp_log_set_vprintf(log_filter);
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
