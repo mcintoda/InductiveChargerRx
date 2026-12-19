@@ -275,8 +275,11 @@ static void usb_wait(int touch_pad, uint64_t timer_s)
 }
 
 // touch_pad: wake when the water reaches this pad (wake_pad() when dry, pad_above() during a bath; 0 = timer only)
+static void pend_retry(bool now);
+
 static void sleep_now(int touch_pad, uint64_t timer_s)
 {
+    pend_retry(true);                                // last try for alerts that missed the Wi-Fi
     net_wifi_stop();
     status_led(LED_OFF);
     hold_rail(false);
@@ -299,15 +302,67 @@ static void sleep_now(int touch_pad, uint64_t timer_s)
     esp_deep_sleep_start();
 }
 
+// alerts that couldn't go out (Wi-Fi down, or one join timed out on the first board's mesh): retried from the bath
+// loop and once more before sleeping, then sent marked as late. Oldest first; the oldest is dropped when full
+#define PEND_MAX       4
+#define PEND_RETRY_S   45
+#define PEND_GIVE_UP_S (2 * 60 * 60)
+static policy_out_t s_pend[PEND_MAX];
+static double s_pend_t[PEND_MAX], s_pend_next;
+static int s_npend;
+
+static void pend_drop(int i)
+{
+    memmove(&s_pend[i], &s_pend[i + 1], (s_npend - i - 1) * sizeof(s_pend[0]));
+    memmove(&s_pend_t[i], &s_pend_t[i + 1], (s_npend - i - 1) * sizeof(s_pend_t[0]));
+    s_npend--;
+}
+
+static void pend_add(const policy_out_t *o)
+{
+    if (s_npend == PEND_MAX) { ESP_LOGW(TAG, "alert queue full: dropping '%s'", s_pend[0].title); pend_drop(0); }
+    s_pend[s_npend] = *o;
+    s_pend_t[s_npend++] = now_s();
+    s_pend_next = now_s() + PEND_RETRY_S;
+    ESP_LOGW(TAG, "'%s' not sent: retrying every %d s", o->title, PEND_RETRY_S);
+}
+
+static void pend_retry(bool now)
+{
+    if (!s_npend || (!now && now_s() < s_pend_next)) return;
+    s_pend_next = now_s() + PEND_RETRY_S;
+    while (s_npend && now_s() - s_pend_t[0] > PEND_GIVE_UP_S) {
+        ESP_LOGW(TAG, "'%s' given up after 2 h without Wi-Fi", s_pend[0].title);
+        pend_drop(0);
+    }
+    if (!s_npend) return;
+    if (!net_wifi_connect(&s_set, 15000)) { ESP_LOGW(TAG, "still no Wi-Fi: %d alert(s) waiting", s_npend); return; }
+    while (s_npend) {
+        policy_out_t o = s_pend[0];
+        int late = (int)((now_s() - s_pend_t[0]) / 60);
+        if (late >= 1) {
+            size_t n = strlen(o.msg);
+            snprintf(o.msg + n, sizeof(o.msg) - n, " (%d min late: no Wi-Fi)", late);
+        }
+        if (ntfy(o.title, o.msg, o.priority, o.tags, NULL) != ESP_OK) break;
+        ESP_LOGI(TAG, "'%s' sent on retry", o.title);
+        pend_drop(0);
+    }
+    net_wifi_stop();
+}
+
 static bool send(const policy_out_t *o)
 {
-    if (!net_wifi_connect(&s_set, 10000)) { ESP_LOGW(TAG, "no Wi-Fi: '%s' not sent", o->title); return false; }
     bool ok = false;
-    for (int i = 0; i < 3 && !ok; i++) {
-        ok = ntfy(o->title, o->msg, o->priority, o->tags, NULL) == ESP_OK;
-        if (!ok) vTaskDelay(pdMS_TO_TICKS(2000));
+    if (net_wifi_connect(&s_set, 15000)) {
+        for (int i = 0; i < 3 && !ok; i++) {
+            ok = ntfy(o->title, o->msg, o->priority, o->tags, NULL) == ESP_OK;
+            if (!ok) vTaskDelay(pdMS_TO_TICKS(2000));
+        }
     }
+    if (ok && s_npend) pend_retry(true);              // online again: then the older ones, marked late
     net_wifi_stop();          // the radio is the biggest load: off between alerts (reconnecting takes ~2 s)
+    if (!ok) pend_add(o);
     return ok;
 }
 
@@ -684,6 +739,7 @@ static void bath_mode(void)
 
     for (;;) {
         double t = now_s();
+        pend_retry(false);                                // alerts that missed the Wi-Fi earlier
         if (power_on_charger()) esp_restart();            // taken out and put on the charger
         float pf[FDC_CH] = {0};
         bool fdc_ok = bath_sample(mode, raw, pf);       // ~1.7 s: readings spread across the slosh period
