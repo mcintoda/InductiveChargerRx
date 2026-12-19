@@ -153,9 +153,12 @@ static bool wifi_join(const settings_t *s, int timeout_ms)
     esp_wifi_set_ps(WIFI_PS_MIN_MODEM);       // modem sleep between DTIM beacons
     xEventGroupClearBits(s_ev, EV_GOT_IP);
     if (!s_wifi_started) { esp_wifi_start(); s_wifi_started = true; }
+    ESP_LOGI(TAG, "Wi-Fi: joining '%s'", s->ssid);
+    int64_t t0 = esp_timer_get_time();
     esp_wifi_connect();
     EventBits_t b = xEventGroupWaitBits(s_ev, EV_GOT_IP, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms));
-    if (!(b & EV_GOT_IP)) { ESP_LOGW(TAG, "Wi-Fi connect timed out"); return false; }
+    if (!(b & EV_GOT_IP)) { ESP_LOGW(TAG, "Wi-Fi: no connection after %d s", timeout_ms / 1000); return false; }
+    ESP_LOGI(TAG, "Wi-Fi: connected in %.1f s (%s)", (esp_timer_get_time() - t0) / 1e6, s_ip);
     // backup resolver: on the first board's mesh network the router's DNS didn't answer the first lookup after each
     // join (getaddrinfo 202 after 7 s; the next lookup worked). lwIP moves to the backup server when the main one
     // times out. Set after the lease, which may fill both slots
@@ -203,11 +206,14 @@ esp_err_t net_ntfy_click(const settings_t *s, const char *title, const char *msg
     if (tags && tags[0]) esp_http_client_set_header(c, "Tags", tags);
     if (click && click[0]) esp_http_client_set_header(c, "Click", click);
     esp_http_client_set_post_field(c, msg, strlen(msg));
+    ESP_LOGI(TAG, "ntfy '%s': sending to %s", title, s->ntfy_host);
+    int64_t t0 = esp_timer_get_time();
     esp_err_t err = esp_http_client_perform(c);
     int code = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
     if (err == ESP_OK && code != 200) err = ESP_FAIL;
-    ESP_LOGI(TAG, "ntfy '%s' -> %s (%d)", title, esp_err_to_name(err), code);
+    ESP_LOGI(TAG, "ntfy '%s' -> %s (%d) in %.1f s", title, esp_err_to_name(err), code,
+             (esp_timer_get_time() - t0) / 1e6);
     return err;
 }
 
@@ -221,6 +227,7 @@ int net_watchdog(const settings_t *s, const char *delay)
     static const char *msg = "No word from brim for 3 days. Its battery may be flat, or it may have lost your Wi-Fi. "
                              "Put it on its charger to check.";
     int code = -1;
+    ESP_LOGI(TAG, "watchdog %s: sending", delay ? delay : "cancel");
     for (int i = 0; i < 3 && code < 0; i++) {          // -1 = no connection (e.g. DNS): retry like alerts do
         if (i) vTaskDelay(pdMS_TO_TICKS(2000));
         esp_http_client_config_t cfg = {.url = url, .method = delay ? HTTP_METHOD_POST : HTTP_METHOD_DELETE,
