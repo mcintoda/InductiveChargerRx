@@ -32,5 +32,5 @@ cost-model spreadsheet as well.
   down. `sensors` now starts it when needed, and reads the FDC1004 live.
 - `61e9a66`, `748cb23`: LED far too bright at full drive. Added a brightness scale (`CONFIG_BRIM_LED_BRIGHTNESS`,
   default 10 %, plus `led bright <pct>`) and `led red|green|blue`.
-- Harmless, left as is: `i2c.master: Please check pull-up resistances`. The pull-ups are external (10k on the
+- `i2c.master: Please check pull-up resistances` and `gpio:` pin dumps, about once a second: harmless, now silenced (`app_main` log levels). The pull-ups are external (10k on the
   switched rail), so the internal ones are off on purpose.

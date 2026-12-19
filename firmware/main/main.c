@@ -659,6 +659,10 @@ static void bath_mode(void)
 
 void app_main(void)
 {
+    // the sensor rail and I2C bus are set up and torn down around every reading (battery): each setup logs a
+    // pull-up warning (the pull-ups are external, 10k on the rail) and two pin dumps. Keep real errors only
+    esp_log_level_set("i2c.master", ESP_LOG_ERROR);
+    esp_log_level_set("gpio", ESP_LOG_WARN);
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
